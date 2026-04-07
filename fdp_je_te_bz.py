@@ -17,14 +17,13 @@ def check_chat_input(repo_url: str, question: str) -> dict:
         - question: question posée par le user
         
     Returns:
-    - Succès: {"ok": True, "status": 200}
-    - Erreur: {"ok": False, "status": <http>, "error_code": "...", "message": "..."}
+        - Succès: {"status": 200, "answer": "..."}
+        - Erreur: {"status": <http>, "error_code": "...", "message": "..."}
     """
 
     # 1) Validation locale
     if not isinstance(repo_url, str) or not repo_url.strip():
         return {
-            "ok": False,
             "status": 400,
             "error_code": "INVALID_REPO_URL",
             "message": "repo_url est obligatoire",
@@ -32,7 +31,6 @@ def check_chat_input(repo_url: str, question: str) -> dict:
 
     if not isinstance(question, str) or not question.strip():
         return {
-            "ok": False,
             "status": 400,
             "error_code": "INVALID_QUESTION",
             "message": "question est obligatoire",
@@ -41,7 +39,6 @@ def check_chat_input(repo_url: str, question: str) -> dict:
     repo_url = repo_url.strip().rstrip("/")
     if not GITHUB_URL_RE.match(repo_url):
         return {
-            "ok": False,
             "status": 400,
             "error_code": "INVALID_REPO_URL",
             "message": "URL GitHub invalide (attendu: https://github.com/owner/repo)",
@@ -52,14 +49,12 @@ def check_chat_input(repo_url: str, question: str) -> dict:
         resp = requests.get(repo_url, timeout=10, allow_redirects=False)
     except requests.Timeout:
         return {
-            "ok": False,
             "status": 504,
             "error_code": "UPSTREAM_TIMEOUT",
             "message": "Timeout reseau vers GitHub",
         }
     except requests.RequestException as e:
         return {
-            "ok": False,
             "status": 502,
             "error_code": "UPSTREAM_ERROR",
             "message": f"Erreur reseau: {e}",
@@ -69,11 +64,13 @@ def check_chat_input(repo_url: str, question: str) -> dict:
 
     # 3) Mapping HTTP
     if 200 <= code < 300:
-        return {"ok": True, "status": 200}
+        return {
+            "status": 200,
+            "answer": "Contrat backend valide. Logique IA a brancher ensuite.",
+        }
 
     if 300 <= code < 400:
         return {
-            "ok": False,
             "status": 400,
             "error_code": "REDIRECT_DETECTED",
             "message": f"Redirection detectee ({code})",
@@ -81,7 +78,6 @@ def check_chat_input(repo_url: str, question: str) -> dict:
 
     if code == 401:
         return {
-            "ok": False,
             "status": 401,
             "error_code": "UNAUTHORIZED",
             "message": "Authentification requise",
@@ -89,7 +85,6 @@ def check_chat_input(repo_url: str, question: str) -> dict:
 
     if code == 403:
         return {
-            "ok": False,
             "status": 403,
             "error_code": "REPO_FORBIDDEN",
             "message": "Acces refuse (repo prive ou token manquant)",
@@ -97,7 +92,6 @@ def check_chat_input(repo_url: str, question: str) -> dict:
 
     if code == 404:
         return {
-            "ok": False,
             "status": 404,
             "error_code": "REPO_NOT_FOUND",
             "message": "Repository introuvable",
@@ -105,7 +99,6 @@ def check_chat_input(repo_url: str, question: str) -> dict:
 
     if code == 429:
         return {
-            "ok": False,
             "status": 429,
             "error_code": "RATE_LIMIT",
             "message": "Trop de requetes GitHub (rate limit)",
@@ -113,7 +106,6 @@ def check_chat_input(repo_url: str, question: str) -> dict:
 
     if 400 <= code < 500:
         return {
-            "ok": False,
             "status": 400,
             "error_code": "CLIENT_ERROR",
             "message": f"Erreur client HTTP {code}",
@@ -121,18 +113,65 @@ def check_chat_input(repo_url: str, question: str) -> dict:
 
     if 500 <= code < 600:
         return {
-            "ok": False,
             "status": 502,
             "error_code": "UPSTREAM_5XX",
             "message": f"Erreur serveur distant HTTP {code}",
         }
 
     return {
-        "ok": False,
         "status": 500,
         "error_code": "UNKNOWN_HTTP_STATUS",
         "message": f"Code HTTP inattendu: {code}",
     }
 
+# if __name__ == "__main__":
+    # print(check_chat_input("https://github.com/archlinuxcn/repo", "test"))
 
-print(check_chat_input("https://github.com/archlinuxcn/repo", "test"))
+
+def check_url(url: str) -> bool:
+    """Vérifie si une URL est valide (format + accessibilité)
+
+    Args:
+        - url (str): URL à vérifier
+    
+    Returns:
+        - bool: True si l'URL est valide et accessible, False sinon
+    """
+    if not isinstance(url, str) or not url.strip():
+        return False
+
+    url = url.strip()
+    # print("url:", url)
+
+    if not GITHUB_URL_RE.match(url):
+        return False
+
+    try:
+        resp = requests.get(url, timeout=10, allow_redirects=False)
+        return 200 <= resp.status_code < 300
+    except requests.RequestException:
+        return False
+
+# print(check_url("https://github.com/arduino/Arduino"))
+# print(check_url("htps://github.com/arduino/Arduino"))
+# print(check_url("https://github.com/Arduino"))
+
+
+def parse_github_url(url: str):
+    """Extrait owner/repo depuis un url github (https://github.com/arduino/Arduino)
+
+    Args:
+        - url (str): url du repo github
+    
+    Returns:
+        - dict: {"owner": "...", "repo": "..."} ou {"error": "..."}
+    """
+    if check_url(url):
+        liste_parties = url.strip().rstrip("/").split("/").split(".git")
+        return {"owner": liste_parties[-2], "repo": liste_parties[-1]}
+    else:
+        return {"error": "INVALID_URL"}
+
+if __name__ == "__main__":
+    print("1: ", parse_github_url("https://github.com/RobTillaart/Arduino.git"))
+    print("2: ", parse_github_url("https://github.eu/RobTillaart/Arduino"))
