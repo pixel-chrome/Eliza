@@ -9,8 +9,14 @@ GITHUB_URL_RE = re.compile(
 
 
 def check_chat_input(repo_url: str, question: str) -> dict:
-    """
-    Retour standard:
+    """Verifie la validité de l'input pour le chat (repo_url + question)
+        et la disponibilité du repo GitHub en question.
+    
+    Args:
+        - repo_url: URL du repo github
+        - question: question posée par le user
+        
+    Returns:
     - Succès: {"ok": True, "status": 200}
     - Erreur: {"ok": False, "status": <http>, "error_code": "...", "message": "..."}
     """
@@ -61,7 +67,7 @@ def check_chat_input(repo_url: str, question: str) -> dict:
 
     code = resp.status_code
 
-    # 3) Mapping HTTP -> erreur métier
+    # 3) Mapping HTTP
     if 200 <= code < 300:
         return {"ok": True, "status": 200}
 
@@ -129,23 +135,4 @@ def check_chat_input(repo_url: str, question: str) -> dict:
     }
 
 
-def handle_chat(repo_url: str, question: str) -> dict:
-    """
-    Endpoint logique simplifiée.
-    """
-    check = check_chat_input(repo_url, question)
-    if not check["ok"]:
-        return {
-            "status": check["status"],
-            "error_code": check["error_code"],
-            "message": check["message"],
-        }
-
-    # Stub Tâche 1: la vraie logique viendra après (listing fichiers + call_ai)
-    return {
-        "status": 200,
-        "answer": "Contrat backend valide. Logique IA a brancher ensuite."
-    }
-
-
-print(handle_chat("https://github.com/archlinuxcn/repo", "test"))
+print(check_chat_input("https://github.com/archlinuxcn/repo", "test"))
