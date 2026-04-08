@@ -3,6 +3,8 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path
+import chromadb
+from sentence_transformers import SentenceTransformer
 
 
 def _env_int(name: str, default_value: int) -> int:
@@ -50,3 +52,16 @@ def load_settings() -> Settings:
 
 
 settings = load_settings()
+
+# Initialisation de ChromaDB et du modèle de sentence embedding
+model = SentenceTransformer("all-MiniLM-L6-v2")
+docs = ["login endpoint", "auth middleware", "frontend button"]
+emb = model.encode(docs)
+
+client = chromadb.Client()
+col = client.create_collection("step2_demo")
+col.add(ids=["1", "2", "3"], documents=docs, embeddings=emb.tolist())
+
+q = model.encode(["how login works"])
+res = col.query(query_embeddings=q.tolist(), n_results=3)
+print(res["ids"][0])
