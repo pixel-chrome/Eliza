@@ -166,11 +166,20 @@ def parse_github_url(url: str):
     Returns:
         - dict: {"owner": "...", "repo": "..."} ou {"error": "..."}
     """
-    if check_url(url):
-        liste_parties = url.strip().rstrip("/").split("/").split(".git")
-        return {"owner": liste_parties[-2], "repo": liste_parties[-1]}
-    else:
+    if not isinstance(url, str) or not url.strip():
         return {"error": "INVALID_URL"}
+
+    normalized_url = url.strip().rstrip("/")
+
+    # Supporte les URLs finissant par ".git".
+    if normalized_url.endswith(".git"):
+        normalized_url = normalized_url[:-4]
+
+    if not check_url(normalized_url):
+        return {"error": "INVALID_URL"}
+
+    liste_parties = normalized_url.split("/")
+    return {"owner": liste_parties[-2], "repo": liste_parties[-1]}
 
 if __name__ == "__main__":
     print("1: ", parse_github_url("https://github.com/RobTillaart/Arduino.git"))

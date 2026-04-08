@@ -1,14 +1,31 @@
+"""Contrat local de recherche pour la Partie B.
+
+Ce module sert de version simple et testable du contrat fonctionnel:
+- entrée: une question utilisateur;
+- sortie: une liste de chunks de code triés par score;
+- limite V1: 3 résultats maximum.
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Iterable
 
+# Nombre maximal de chunks retournés pour la V1.
 MAX_RESULTS_V1 = 3
 
 
 @dataclass(frozen=True)
 class CodeChunk:
-    """format des extraits de code retournés par la fonction search()"""
+    """Format d'un extrait de code retourné par la recherche.
+
+    Attributs:
+        - file_path (str): chemin relatif du fichier source.
+        - start_line (int): première ligne incluse dans l'extrait.
+        - end_line (int): dernière ligne incluse dans l'extrait.
+        - content (str): contenu textuel de l'extrait.
+        - score (float): score de pertinence (plus grand = plus pertinent).
+    """
 
     file_path: str
     start_line: int
