@@ -36,6 +36,17 @@ class CodeChunk:
     end_line: int
     content: str
     score: float = 0.0
+    
+@dataclass
+class VectorIndex:
+    """permet de regrouper l'etat de l'index vectoriel construit a partir des chunks de code.
+    
+    Attributs:
+        - collection_name (str): nom de la collection chroma 
+        - chunks_by_id (dict[str, CodeChunk]): mapping des ids de chunks vers les chunks eux-memes
+    """
+    collection_name: str
+    chunks_by_id: dict[str, CodeChunk]
 
 
 def _tokenize(text: str) -> set[str]:
@@ -103,14 +114,14 @@ def _iter_chunks(content: str, chunk_size_lines: int, chunk_overlap_lines: int) 
     return chunks
 
 
-def build_index(source_dir: str | Path) -> list[CodeChunk]:
+def build_index(source_dir: str | Path) -> VectorIndex:
     """Construit un index de chunks à partir du dossier source filtré.
 
     Args:
         - source_dir (str | Path): dossier contenant les sources texte.
 
     Returns:
-        - list[CodeChunk]: liste des chunks indexés.
+        - VectorIndex: index vectoriel construit.
 
     Raises:
         - ValueError: si le dossier source n'existe pas.
@@ -121,7 +132,7 @@ def build_index(source_dir: str | Path) -> list[CodeChunk]:
 
     chunk_size_lines, chunk_overlap_lines = _load_chunking_config()
 
-    index: list[CodeChunk] = []
+    index: VectorIndex = VectorIndex(collection_name=root.name, chunks_by_id={})
 
     for path in sorted(root.rglob("*")):
         if not path.is_file():
@@ -142,15 +153,14 @@ def build_index(source_dir: str | Path) -> list[CodeChunk]:
             chunk_overlap_lines=chunk_overlap_lines,
         )
         for start_line, end_line, chunk_content in chunks:
-            index.append(
-                CodeChunk(
-                    file_path=relative_path,
-                    start_line=start_line,
-                    end_line=end_line,
-                    content=chunk_content,
+            index.chunks_by_id[chunk_content] = CodeChunk(
+                file_path=relative_path,
+                start_line=start_line,
+                end_line=end_line,
+                content=chunk_content,
                     score=0.0,
                 )
-            )
+                
 
     return index
 
