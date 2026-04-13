@@ -2,21 +2,26 @@
 
 Ce module fournit:
 - build_index: découpe les fichiers en chunks indexables;
-- search_chunks: applique la recherche top-k sur ces chunks;
+- search_chunks: applique une recherche top-k via ChromaDB + embeddings;
 - generate_answer: génère une réponse à partir des chunks trouvés.
 """
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from ai_engine.engine import call_ai
 
 MAX_RESULTS_V1 = 3
 TOKEN_REGEX = re.compile(r"[A-Za-z0-9_]{2,}")
+
+_CHROMA_CLIENT: Any | None = None
+_EMBEDDING_MODEL: Any | None = None
 
 
 @dataclass(frozen=True)
@@ -39,14 +44,71 @@ class CodeChunk:
     
 @dataclass
 class VectorIndex:
-    """permet de regrouper l'etat de l'index vectoriel construit a partir des chunks de code.
-    
+    """Regroupe l'état de l'index vectoriel construit depuis les chunks.
+
     Attributs:
-        - collection_name (str): nom de la collection chroma 
-        - chunks_by_id (dict[str, CodeChunk]): mapping des ids de chunks vers les chunks eux-memes
+        - collection_name (str): nom de la collection Chroma associée à la session.
+        - chunks_by_id (dict[str, CodeChunk]): mapping id chunk -> chunk complet.
     """
+
     collection_name: str
     chunks_by_id: dict[str, CodeChunk]
+
+
+def _embedding_model_name() -> str:
+    """Retourne le nom du modèle d'embedding configuré."""
+    model_name = os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2").strip()
+    if not model_name:
+        return "all-MiniLM-L6-v2"
+    return model_name
+
+
+def _get_embedding_model() -> Any:
+    """Charge le modèle d'embedding à la demande et le met en cache."""
+    global _EMBEDDING_MODEL
+    if _EMBEDDING_MODEL is not None:
+        return _EMBEDDING_MODEL
+
+    try:
+        from sentence_transformers import SentenceTransformer
+    except ImportError as exc:  # pragma: no cover - dépendance runtime
+        raise ValueError(
+            "sentence-transformers n'est pas installé. Installez les dépendances backend."
+        ) from exc
+
+    _EMBEDDING_MODEL = SentenceTransformer(_embedding_model_name())
+    return _EMBEDDING_MODEL
+
+
+def _get_chroma_client() -> Any:
+    """Crée/récupère un client Chroma en mémoire pour le process courant."""
+    global _CHROMA_CLIENT
+    if _CHROMA_CLIENT is not None:
+        return _CHROMA_CLIENT
+
+    try:
+        import chromadb
+    except ImportError as exc:  # pragma: no cover - dépendance runtime
+        raise ValueError("chromadb n'est pas installé. Installez les dépendances backend.") from exc
+
+    _CHROMA_CLIENT = chromadb.Client()
+    return _CHROMA_CLIENT
+
+
+def _embed_texts(texts: list[str]) -> list[list[float]]:
+    """Encode une liste de textes en embeddings normalisés."""
+    if not texts:
+        return []
+
+    model = _get_embedding_model()
+    vectors = model.encode(texts, normalize_embeddings=True)
+    return vectors.tolist()
+
+
+def _collection_name_for_root(root: Path) -> str:
+    """Construit un nom de collection stable et isolé par dossier source."""
+    digest = hashlib.sha1(str(root.resolve()).encode("utf-8")).hexdigest()[:16]
+    return f"repo_{digest}"
 
 
 def _tokenize(text: str) -> set[str]:
@@ -131,8 +193,8 @@ def build_index(source_dir: str | Path) -> VectorIndex:
         raise ValueError(f"source_dir does not exist: {root}")
 
     chunk_size_lines, chunk_overlap_lines = _load_chunking_config()
-
-    index: VectorIndex = VectorIndex(collection_name=root.name, chunks_by_id={})
+    collection_name = _collection_name_for_root(root)
+    index = VectorIndex(collection_name=collection_name, chunks_by_id={})
 
     for path in sorted(root.rglob("*")):
         if not path.is_file():
@@ -153,14 +215,49 @@ def build_index(source_dir: str | Path) -> VectorIndex:
             chunk_overlap_lines=chunk_overlap_lines,
         )
         for start_line, end_line, chunk_content in chunks:
-            index.chunks_by_id[chunk_content] = CodeChunk(
+            chunk_id = f"{relative_path}:{start_line}:{end_line}"
+            index.chunks_by_id[chunk_id] = CodeChunk(
                 file_path=relative_path,
                 start_line=start_line,
                 end_line=end_line,
                 content=chunk_content,
-                    score=0.0,
-                )
-                
+                score=0.0,
+            )
+
+    if not index.chunks_by_id:
+        return index
+
+    # Indexation vectorielle des chunks dans ChromaDB.
+    client = _get_chroma_client()
+    try:
+        client.delete_collection(name=collection_name)
+    except Exception:
+        # Collection absente ou déjà nettoyée.
+        pass
+
+    collection = client.create_collection(
+        name=collection_name,
+        metadata={"hnsw:space": "cosine"},
+    )
+
+    chunk_ids = list(index.chunks_by_id.keys())
+    chunk_docs = [index.chunks_by_id[chunk_id].content for chunk_id in chunk_ids]
+    chunk_embeddings = _embed_texts(chunk_docs)
+    chunk_metadatas = [
+        {
+            "file_path": index.chunks_by_id[chunk_id].file_path,
+            "start_line": index.chunks_by_id[chunk_id].start_line,
+            "end_line": index.chunks_by_id[chunk_id].end_line,
+        }
+        for chunk_id in chunk_ids
+    ]
+
+    collection.upsert(
+        ids=chunk_ids,
+        documents=chunk_docs,
+        embeddings=chunk_embeddings,
+        metadatas=chunk_metadatas,
+    )
 
     return index
 
@@ -191,11 +288,11 @@ def _score_chunk(query: str, chunk: CodeChunk) -> float:
     return len(overlap) / len(query_tokens)
 
 
-def search_chunks(index: list[CodeChunk], query: str, top_k: int = 3) -> list[CodeChunk]:
+def search_chunks(index: VectorIndex, query: str, top_k: int = 3) -> list[CodeChunk]:
     """Applique le contrat de recherche Step 1 (question -> top chunks).
 
     Args:
-        - index (list[CodeChunk]): index de chunks préconstruit.
+        - index (VectorIndex): index vectoriel préconstruit.
         - query (str): question de l'utilisateur.
         - top_k (int): nombre max de résultats demandés.
 
@@ -210,13 +307,54 @@ def search_chunks(index: list[CodeChunk], query: str, top_k: int = 3) -> list[Co
         raise ValueError("query must be a non-empty string")
     if top_k <= 0:
         raise ValueError("top_k must be greater than 0")
-    if not index:
+    if not index.chunks_by_id:
         return []
 
     effective_top_k = min(top_k, MAX_RESULTS_V1)
+    target_k = min(effective_top_k, len(index.chunks_by_id))
+
+    try:
+        client = _get_chroma_client()
+        collection = client.get_collection(name=index.collection_name)
+        query_embedding = _embed_texts([normalized_query])[0]
+        results = collection.query(
+            query_embeddings=[query_embedding],
+            n_results=target_k,
+            include=["distances"],
+        )
+
+        result_ids = results.get("ids", [[]])
+        top_ids = result_ids[0] if result_ids else []
+        result_distances = results.get("distances", [[]])
+        top_distances = result_distances[0] if result_distances else []
+
+        scored_chunks: list[CodeChunk] = []
+        for position, chunk_id in enumerate(top_ids):
+            chunk = index.chunks_by_id.get(chunk_id)
+            if chunk is None:
+                continue
+
+            distance = top_distances[position] if position < len(top_distances) else 1.0
+            score = max(0.0, 1.0 - float(distance))
+
+            scored_chunks.append(
+                CodeChunk(
+                    file_path=chunk.file_path,
+                    start_line=chunk.start_line,
+                    end_line=chunk.end_line,
+                    content=chunk.content,
+                    score=score,
+                )
+            )
+
+        return scored_chunks[:effective_top_k]
+
+    except Exception:
+        # Fallback local en cas d'indisponibilité Chroma/embeddings.
+        pass
 
     scored_chunks: list[CodeChunk] = []
-    for chunk in index:
+    for chunk in index.chunks_by_id.values():
         score = _score_chunk(normalized_query, chunk)
         if score <= 0:
             continue
