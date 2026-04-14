@@ -1,6 +1,6 @@
-import requests
 import os
 import dotenv
+import ollama
 
 dotenv.load_dotenv()
 
@@ -22,18 +22,23 @@ def format_message(message: str, file_name: list) -> str:
 
 def call_ai(message: str, file_name: list) -> str:
     formatted = format_message(message, file_name)
-    payload = {
-        "model": "llama-3.3-70b-versatile",
-        "messages": [{"role": "user", "content": formatted}],
-        "temperature": 0.5
-    }
-    response = requests.post(
-        "https://api.groq.com/openai/v1/chat/completions",
-        headers={"Authorization": f"Bearer {os.getenv('GROQ_API_KEY')}"},
-        json=payload 
-    )
-    if response.status_code != 200:
-        return f"Erreur API ({response.status_code}): {response.text}"
-    data = response.json()
-    return data['choices'][0]['message']['content']
- 
+    model_name = os.getenv("OLLAMA_MODEL", "qwen2.5-coder:3b")
+
+    try:
+        response = ollama.chat(
+            model=model_name,
+            messages=[{"role": "user", "content": formatted}],
+            options={"temperature": 0.5},
+        )
+    except Exception as exc:
+        return (
+            "Erreur LLM local: impossible de contacter Ollama. "
+            f"Verifie que Ollama est lance et que le modele '{model_name}' est present. Detail: {exc}"
+        )
+
+    content = response.get("message", {}).get("content")
+    if not content:
+        return "Erreur LLM local: reponse vide du modele."
+
+    return content
+  
