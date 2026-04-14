@@ -29,12 +29,12 @@ def ingest_repository(payload: IngestRequest) -> IngestResponse:
     session_store.cleanup_expired(settings.session_ttl_minutes)
 
     session_id = payload.session_id or str(uuid4())
-    github_url = normalize_and_validate_github_url(payload.github_url)
 
     if payload.session_id:
         session_store.remove_context(payload.session_id)
 
     try:
+        github_url = normalize_and_validate_github_url(payload.github_url)
         ingest_result = clone_and_filter_repository(github_url, session_id, settings)
         index = build_index(ingest_result.source_dir)
     except ValueError as exc:

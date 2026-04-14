@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Lock
 
-from ai_engine.pole3 import VectorIndex
+from ai_engine.pole3 import VectorIndex, cleanup_index
 
 
 @dataclass
@@ -43,6 +43,7 @@ class SessionStore:
         with self._lock:
             context = self._sessions.pop(session_id, None)
         if context is not None:
+            cleanup_index(context.index)
             shutil.rmtree(context.workspace_dir, ignore_errors=True)
 
     def cleanup_expired(self, ttl_minutes: int) -> None:
