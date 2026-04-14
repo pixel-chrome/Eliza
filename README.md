@@ -46,7 +46,9 @@ cd backend
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+ollama pull qwen2.5-coder:3b
+ollama serve
+PYTHONPATH="$(pwd)/.." python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 Optional environment variables:
@@ -56,10 +58,12 @@ Optional environment variables:
 - `MAX_SOURCE_BYTES_MB` (default `30`)
 - `MAX_SINGLE_FILE_MB` (default `3`)
 - `SESSION_TTL_MINUTES` (default `180`)
-- `RAG_TOP_K` (default `5`)
+- `RAG_TOP_K` (default `3`)
 - `CORS_ORIGINS` (default `http://localhost:3000,http://127.0.0.1:3000`)
-- `OPENAI_API_KEY` (optional, enables real LLM answer generation)
-- `OPENAI_MODEL` (optional, default `gpt-4o-mini`)
+- `OLLAMA_BASE_URL` (default `http://127.0.0.1:11434`)
+- `OLLAMA_MODEL` (default `qwen2.5-coder:3b`)
+- `OLLAMA_TIMEOUT_SECONDS` (default `120`)
+- `OLLAMA_TEMPERATURE` (default `0.5`)
 
 ## Run Frontend
 

@@ -1,6 +1,15 @@
-import requests
+"""Moteur de génération de réponse via LLM local (Ollama).
+
+Ce module ne fait aucun appel à un fournisseur distant.
+Il consomme un serveur Ollama local (par défaut http://127.0.0.1:11434).
+"""
+
+from __future__ import annotations
+
 import os
+
 import dotenv
+import requests
 
 dotenv.load_dotenv()
 
@@ -18,22 +27,74 @@ def format_message(message: str, file_name: list) -> str:
         prompt += f"<file name=\"{file['name']}\">\n{file['content']}\n</endfile>\n"
     prompt += f"\nQuestion du développeur junior : {message}\n"
     return prompt
+
+
+def _env_int(name: str, default_value: int) -> int:
+    raw = os.getenv(name)
+    if raw is None:
+        return default_value
+    try:
+        return int(raw)
+    except ValueError:
+        return default_value
+
+
+def _env_float(name: str, default_value: float) -> float:
+    raw = os.getenv(name)
+    if raw is None:
+        return default_value
+    try:
+        return float(raw)
+    except ValueError:
+        return default_value
         
 
 def call_ai(message: str, file_name: list) -> str:
     formatted = format_message(message, file_name)
+
+    base_url = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").strip().rstrip("/")
+    if not base_url:
+        base_url = "http://127.0.0.1:11434"
+
+    model = os.getenv("OLLAMA_MODEL", "qwen2.5-coder:3b").strip()
+    if not model:
+        model = "qwen2.5-coder:3b"
+
+    timeout_seconds = max(10, _env_int("OLLAMA_TIMEOUT_SECONDS", 120))
+    temperature = _env_float("OLLAMA_TEMPERATURE", 0.5)
+
     payload = {
-        "model": "llama-3.3-70b-versatile",
+        "model": model,
         "messages": [{"role": "user", "content": formatted}],
-        "temperature": 0.5
+        "stream": False,
+        "options": {"temperature": temperature},
     }
-    response = requests.post(
-        "https://api.groq.com/openai/v1/chat/completions",
-        headers={"Authorization": f"Bearer {os.getenv('GROQ_API_KEY')}"},
-        json=payload 
-    )
+
+    try:
+        response = requests.post(
+            f"{base_url}/api/chat",
+            json=payload,
+            timeout=timeout_seconds,
+        )
+    except requests.RequestException as exc:
+        return (
+            "Erreur Ollama: impossible de contacter le serveur local. "
+            f"Détail: {exc}"
+        )
+
     if response.status_code != 200:
-        return f"Erreur API ({response.status_code}): {response.text}"
-    data = response.json()
-    return data['choices'][0]['message']['content']
+        return (
+            f"Erreur Ollama ({response.status_code}): {response.text}\n"
+            "Vérifie que 'ollama serve' est lancé et que le modèle est disponible."
+        )
+
+    try:
+        data = response.json()
+    except ValueError as exc:
+        return f"Erreur Ollama: réponse JSON invalide ({exc})"
+
+    content = data.get("message", {}).get("content")
+    if not content:
+        return "Erreur Ollama: contenu de réponse vide ou inattendu."
+    return content
  

@@ -111,6 +111,19 @@ def _collection_name_for_root(root: Path) -> str:
     return f"repo_{digest}"
 
 
+def _delete_collection(collection_name: str) -> None:
+    """Supprime une collection Chroma si elle existe."""
+    if not collection_name:
+        return
+
+    try:
+        client = _get_chroma_client()
+        client.delete_collection(name=collection_name)
+    except Exception:
+        # Collection absente ou backend vectoriel indisponible.
+        pass
+
+
 def _tokenize(text: str) -> set[str]:
     """Transforme un texte en ensemble de tokens normalisés.
 
@@ -228,12 +241,8 @@ def build_index(source_dir: str | Path) -> VectorIndex:
         return index
 
     # Indexation vectorielle des chunks dans ChromaDB.
+    _delete_collection(collection_name)
     client = _get_chroma_client()
-    try:
-        client.delete_collection(name=collection_name)
-    except Exception:
-        # Collection absente ou déjà nettoyée.
-        pass
 
     collection = client.create_collection(
         name=collection_name,
@@ -260,6 +269,11 @@ def build_index(source_dir: str | Path) -> VectorIndex:
     )
 
     return index
+
+
+def cleanup_index(index: VectorIndex) -> None:
+    """Nettoie les ressources vectorielles associées à un index de session."""
+    _delete_collection(index.collection_name)
 
 
 def _score_chunk(query: str, chunk: CodeChunk) -> float:
