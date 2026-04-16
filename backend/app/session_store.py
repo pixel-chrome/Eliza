@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Lock
 
-from ai_engine.pole3 import VectorIndex, cleanup_index
+from ai_engine.pole3 import SearchIndex
 
 
 @dataclass
@@ -15,7 +15,7 @@ class SessionContext:
     repo_url: str
     workspace_dir: Path
     source_dir: Path
-    index: VectorIndex
+    index: SearchIndex
     file_count: int
     total_bytes: int
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
@@ -43,7 +43,6 @@ class SessionStore:
         with self._lock:
             context = self._sessions.pop(session_id, None)
         if context is not None:
-            cleanup_index(context.index)
             shutil.rmtree(context.workspace_dir, ignore_errors=True)
 
     def cleanup_expired(self, ttl_minutes: int) -> None:

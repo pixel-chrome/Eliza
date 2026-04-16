@@ -1,147 +1,66 @@
-"""Moteur de mémoire/recherche pour le pipeline RAG.
+"""Recherche de chunks pilotee par JSON de preselection.
 
-Ce module fournit:
-- build_index: découpe les fichiers en chunks indexables;
-- search_chunks: applique une recherche top-k via ChromaDB + embeddings;
-- generate_answer: génère une réponse à partir des chunks trouvés.
+Pipeline:
+- charger les hints de fichiers depuis le JSON du repo;
+- choisir les 3 fichiers les plus pertinents pour la question;
+- chercher les 3 meilleurs chunks uniquement dans ces 3 fichiers.
 """
 
 from __future__ import annotations
 
-import hashlib
+import json
 import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from ai_engine.engine import call_ai
 
 MAX_RESULTS_V1 = 3
-TOKEN_REGEX = re.compile(r"[A-Za-z0-9_]{2,}")
-
-_CHROMA_CLIENT: Any | None = None
-_EMBEDDING_MODEL: Any | None = None
+TOP_FILES_LIMIT = 3
+MIN_RELEVANCE_SCORE = 0.08
+TOKEN_REGEX = re.compile(r"[A-Za-z0-9_]{3,}")
+BLOB_URL_REGEX = re.compile(r"^https://github\.com/[^/]+/[^/]+/blob/[^/]+/(.+)$", re.IGNORECASE)
+JSON_FILE_REGEX = re.compile(r"^[A-Za-z0-9._-]+\.json$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
 class CodeChunk:
-    """Chunk de code utilisé comme unité de recherche de contexte.
-
-    Attributs:
-        - file_path (str): chemin relatif du fichier source.
-        - start_line (int): première ligne du chunk (incluse).
-        - end_line (int): dernière ligne du chunk (incluse).
-        - content (str): texte du chunk.
-        - score (float): score de pertinence calculé à la recherche.
-    """
-
     file_path: str
     start_line: int
     end_line: int
     content: str
     score: float = 0.0
-    
+
+
 @dataclass
-class VectorIndex:
-    """Regroupe l'état de l'index vectoriel construit depuis les chunks.
-
-    Attributs:
-        - collection_name (str): nom de la collection Chroma associée à la session.
-        - chunks_by_id (dict[str, CodeChunk]): mapping id chunk -> chunk complet.
-    """
-
-    collection_name: str
-    chunks_by_id: dict[str, CodeChunk]
-
-
-def _embedding_model_name() -> str:
-    """Retourne le nom du modèle d'embedding configuré."""
-    model_name = os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2").strip()
-    if not model_name:
-        return "all-MiniLM-L6-v2"
-    return model_name
-
-
-def _get_embedding_model() -> Any:
-    """Charge le modèle d'embedding à la demande et le met en cache."""
-    global _EMBEDDING_MODEL
-    if _EMBEDDING_MODEL is not None:
-        return _EMBEDDING_MODEL
-
-    try:
-        from sentence_transformers import SentenceTransformer
-    except ImportError as exc:  # pragma: no cover - dépendance runtime
-        raise ValueError(
-            "sentence-transformers n'est pas installé. Installez les dépendances backend."
-        ) from exc
-
-    _EMBEDDING_MODEL = SentenceTransformer(_embedding_model_name())
-    return _EMBEDDING_MODEL
-
-
-def _get_chroma_client() -> Any:
-    """Crée/récupère un client Chroma en mémoire pour le process courant."""
-    global _CHROMA_CLIENT
-    if _CHROMA_CLIENT is not None:
-        return _CHROMA_CLIENT
-
-    try:
-        import chromadb
-    except ImportError as exc:  # pragma: no cover - dépendance runtime
-        raise ValueError("chromadb n'est pas installé. Installez les dépendances backend.") from exc
-
-    _CHROMA_CLIENT = chromadb.Client()
-    return _CHROMA_CLIENT
-
-
-def _embed_texts(texts: list[str]) -> list[list[float]]:
-    """Encode une liste de textes en embeddings normalisés."""
-    if not texts:
-        return []
-
-    model = _get_embedding_model()
-    vectors = model.encode(texts, normalize_embeddings=True)
-    return vectors.tolist()
-
-
-def _collection_name_for_root(root: Path) -> str:
-    """Construit un nom de collection stable et isolé par dossier source."""
-    digest = hashlib.sha1(str(root.resolve()).encode("utf-8")).hexdigest()[:16]
-    return f"repo_{digest}"
-
-
-def _delete_collection(collection_name: str) -> None:
-    """Supprime une collection Chroma si elle existe."""
-    if not collection_name:
-        return
-
-    try:
-        client = _get_chroma_client()
-        client.delete_collection(name=collection_name)
-    except Exception:
-        # Collection absente ou backend vectoriel indisponible.
-        pass
+class SearchIndex:
+    source_dir: Path
+    chunks_by_file: dict[str, list[CodeChunk]]
+    file_hints: dict[str, str]
 
 
 def _tokenize(text: str) -> set[str]:
-    """Transforme un texte en ensemble de tokens normalisés.
-
-    Args:
-        - text (str): texte à tokeniser.
-
-    Returns:
-        - set[str]: tokens en minuscule, sans doublons.
-    """
     return {token.lower() for token in TOKEN_REGEX.findall(text)}
 
 
-def _load_chunking_config() -> tuple[int, int]:
-    """Charge la configuration de chunking depuis l'environnement.
+def _score_text(query: str, text: str) -> float:
+    query_tokens = _tokenize(query)
+    if not query_tokens:
+        return 0.0
 
-    Returns:
-        - tuple[int, int]: (chunk_size_lines, chunk_overlap_lines).
-    """
+    text_tokens = _tokenize(text)
+    if not text_tokens:
+        return 0.0
+
+    overlap = query_tokens.intersection(text_tokens)
+    if not overlap:
+        return 0.0
+
+    return len(overlap) / len(query_tokens)
+
+
+def _load_chunking_config() -> tuple[int, int]:
     try:
         chunk_size_lines = int(os.getenv("CHUNK_SIZE_LINES", "80"))
     except ValueError:
@@ -158,16 +77,6 @@ def _load_chunking_config() -> tuple[int, int]:
 
 
 def _iter_chunks(content: str, chunk_size_lines: int, chunk_overlap_lines: int) -> list[tuple[int, int, str]]:
-    """Découpe un fichier texte en chunks de lignes avec chevauchement.
-
-    Args:
-        - content (str): contenu complet du fichier.
-        - chunk_size_lines (int): nombre de lignes par chunk.
-        - chunk_overlap_lines (int): chevauchement entre deux chunks.
-
-    Returns:
-        - list[tuple[int, int, str]]: tuples (start_line, end_line, content).
-    """
     lines = content.splitlines()
     if not lines:
         return []
@@ -189,28 +98,154 @@ def _iter_chunks(content: str, chunk_size_lines: int, chunk_overlap_lines: int) 
     return chunks
 
 
-def build_index(source_dir: str | Path) -> VectorIndex:
-    """Construit un index de chunks à partir du dossier source filtré.
+def _normalize_repo_url(repo_url: str) -> str:
+    candidate = repo_url.strip().rstrip("/")
+    if candidate.endswith(".git"):
+        candidate = candidate[:-4]
+    return candidate.lower()
 
-    Args:
-        - source_dir (str | Path): dossier contenant les sources texte.
 
-    Returns:
-        - VectorIndex: index vectoriel construit.
+def _normalize_hint_path(path: str) -> str:
+    normalized = path.replace("\\", "/").strip().lstrip("/")
+    if normalized.startswith("./"):
+        normalized = normalized[2:]
+    return normalized
 
-    Raises:
-        - ValueError: si le dossier source n'existe pas.
-    """
-    root = Path(source_dir)
-    if not root.exists():
-        raise ValueError(f"source_dir does not exist: {root}")
 
-    chunk_size_lines, chunk_overlap_lines = _load_chunking_config()
-    collection_name = _collection_name_for_root(root)
-    index = VectorIndex(collection_name=collection_name, chunks_by_id={})
+def _extract_path_from_blob_url(url: str) -> str | None:
+    match = BLOB_URL_REGEX.match(url.strip())
+    if match is None:
+        return None
+    return _normalize_hint_path(match.group(1))
 
-    for path in sorted(root.rglob("*")):
+
+def _json_dir() -> Path:
+    return Path(__file__).resolve().parents[1] / "backend" / "app" / "json"
+
+
+def _normalize_json_filename(json_filename: str) -> str:
+    candidate = json_filename.strip()
+    if not candidate:
+        raise ValueError("json_file cannot be empty")
+
+    if candidate != Path(candidate).name:
+        raise ValueError("json_file must be a file name without path")
+
+    if not candidate.lower().endswith(".json"):
+        candidate = f"{candidate}.json"
+
+    if JSON_FILE_REGEX.fullmatch(candidate) is None:
+        raise ValueError("json_file contains unsupported characters")
+
+    return candidate
+
+
+def _resolve_json_file(json_filename: str) -> Path:
+    normalized = _normalize_json_filename(json_filename)
+    target = _json_dir() / normalized
+    if not target.exists() or not target.is_file():
+        raise ValueError(f"JSON file not found: {normalized}")
+    return target
+
+
+def load_preselection_json(json_filename: str) -> dict[str, object]:
+    json_file = _resolve_json_file(json_filename)
+    try:
+        data = json.loads(json_file.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Unable to read JSON file {json_file.name}: {exc}") from exc
+
+    if not isinstance(data, dict):
+        raise ValueError(f"Invalid JSON root in {json_file.name}: expected object")
+
+    return data
+
+
+def _flatten_new_format_hints(node: object) -> dict[str, str]:
+    hints: dict[str, str] = {}
+    if not isinstance(node, dict):
+        return hints
+
+    if "analyse" in node and "url" in node:
+        analyse = node.get("analyse")
+        url = node.get("url")
+        if isinstance(analyse, str) and isinstance(url, str):
+            path = _extract_path_from_blob_url(url)
+            if path:
+                hints[path] = analyse
+        return hints
+
+    for value in node.values():
+        hints.update(_flatten_new_format_hints(value))
+
+    return hints
+
+
+def _load_file_hints(repo_url: str | None, json_filename: str | None = None) -> dict[str, str]:
+    if json_filename:
+        data = load_preselection_json(json_filename)
+        tree = data.get("arborescence")
+        if not isinstance(tree, dict):
+            raise ValueError(f"Invalid JSON format in {json_filename}: missing arborescence object")
+
+        flattened = _flatten_new_format_hints(tree)
+        return {
+            _normalize_hint_path(file_path): summary
+            for file_path, summary in flattened.items()
+            if _normalize_hint_path(file_path)
+        }
+
+    if not repo_url:
+        return {}
+
+    json_root = _json_dir()
+    if not json_root.exists():
+        return {}
+
+    target_repo = _normalize_repo_url(repo_url)
+
+    for json_file in sorted(json_root.glob("*.json")):
+        try:
+            data = json.loads(json_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+
+        if not isinstance(data, dict):
+            continue
+
+        declared_repo = data.get("repository_url")
+        tree = data.get("arborescence")
+        if not isinstance(declared_repo, str) or not isinstance(tree, dict):
+            continue
+
+        if _normalize_repo_url(declared_repo) != target_repo:
+            continue
+
+        flattened = _flatten_new_format_hints(tree)
+        return {
+            _normalize_hint_path(file_path): summary
+            for file_path, summary in flattened.items()
+            if _normalize_hint_path(file_path)
+        }
+
+    return {}
+
+
+def _build_chunks_for_files(
+    source_root: Path,
+    chunk_size_lines: int,
+    chunk_overlap_lines: int,
+    allowed_paths: set[str],
+) -> dict[str, list[CodeChunk]]:
+    chunks_by_file: dict[str, list[CodeChunk]] = {}
+    allowed_paths_ci = {hint_path.lower() for hint_path in allowed_paths}
+
+    for path in sorted(source_root.rglob("*")):
         if not path.is_file():
+            continue
+
+        relative_path = path.relative_to(source_root).as_posix()
+        if relative_path.lower() not in allowed_paths_ci:
             continue
 
         try:
@@ -221,191 +256,121 @@ def build_index(source_dir: str | Path) -> VectorIndex:
         if not raw_content.strip():
             continue
 
-        relative_path = path.relative_to(root).as_posix()
-        chunks = _iter_chunks(
+        chunk_entries = _iter_chunks(
             raw_content,
             chunk_size_lines=chunk_size_lines,
             chunk_overlap_lines=chunk_overlap_lines,
         )
-        for start_line, end_line, chunk_content in chunks:
-            chunk_id = f"{relative_path}:{start_line}:{end_line}"
-            index.chunks_by_id[chunk_id] = CodeChunk(
+        if not chunk_entries:
+            continue
+
+        chunks_by_file[relative_path] = [
+            CodeChunk(
                 file_path=relative_path,
                 start_line=start_line,
                 end_line=end_line,
                 content=chunk_content,
                 score=0.0,
             )
+            for start_line, end_line, chunk_content in chunk_entries
+        ]
 
-    if not index.chunks_by_id:
-        return index
+    return chunks_by_file
 
-    # Indexation vectorielle des chunks dans ChromaDB.
-    _delete_collection(collection_name)
-    client = _get_chroma_client()
 
-    collection = client.create_collection(
-        name=collection_name,
-        metadata={"hnsw:space": "cosine"},
+def build_index(
+    source_dir: str | Path,
+    repo_url: str | None = None,
+    json_filename: str | None = None,
+) -> SearchIndex:
+    root = Path(source_dir)
+    if not root.exists():
+        raise ValueError(f"source_dir does not exist: {root}")
+
+    file_hints = _load_file_hints(repo_url, json_filename=json_filename)
+    if not file_hints:
+        return SearchIndex(source_dir=root, chunks_by_file={}, file_hints={})
+
+    chunk_size_lines, chunk_overlap_lines = _load_chunking_config()
+    chunks_by_file = _build_chunks_for_files(
+        source_root=root,
+        chunk_size_lines=chunk_size_lines,
+        chunk_overlap_lines=chunk_overlap_lines,
+        allowed_paths=set(file_hints.keys()),
     )
 
-    chunk_ids = list(index.chunks_by_id.keys())
-    chunk_docs = [index.chunks_by_id[chunk_id].content for chunk_id in chunk_ids]
-    chunk_embeddings = _embed_texts(chunk_docs)
-    chunk_metadatas = [
-        {
-            "file_path": index.chunks_by_id[chunk_id].file_path,
-            "start_line": index.chunks_by_id[chunk_id].start_line,
-            "end_line": index.chunks_by_id[chunk_id].end_line,
-        }
-        for chunk_id in chunk_ids
-    ]
-
-    collection.upsert(
-        ids=chunk_ids,
-        documents=chunk_docs,
-        embeddings=chunk_embeddings,
-        metadatas=chunk_metadatas,
+    return SearchIndex(
+        source_dir=root,
+        chunks_by_file=chunks_by_file,
+        file_hints=file_hints,
     )
 
-    return index
+
+def _select_top_files(index: SearchIndex, query: str, limit: int = TOP_FILES_LIMIT) -> list[tuple[str, float]]:
+    available_files = sorted(index.chunks_by_file.keys())
+    if not available_files:
+        return []
+
+    scored = []
+    for file_path in available_files:
+        hint = index.file_hints.get(file_path, "")
+        score = _score_text(query, f"{file_path}\n{hint}")
+        scored.append((file_path, score))
+
+    ranked = sorted(scored, key=lambda item: (-item[1], item[0]))
+    positives = [item for item in ranked if item[1] > 0]
+    if positives:
+        return positives[:limit]
+
+    return ranked[:limit]
 
 
-def cleanup_index(index: VectorIndex) -> None:
-    """Nettoie les ressources vectorielles associées à un index de session."""
-    _delete_collection(index.collection_name)
-
-
-def _score_chunk(query: str, chunk: CodeChunk) -> float:
-    """Calcule un score de similarité lexical simple pour la V1.
-
-    Args:
-        - query (str): question utilisateur normalisée.
-        - chunk (CodeChunk): chunk candidat.
-
-    Returns:
-        - float: score dans [0, 1] basé sur l'intersection des tokens.
-    """
-    query_tokens = _tokenize(query)
-    if not query_tokens:
-        return 0.0
-
-    chunk_tokens = _tokenize(chunk.content)
-    if not chunk_tokens:
-        return 0.0
-
-    overlap = query_tokens.intersection(chunk_tokens)
-    if not overlap:
-        return 0.0
-
-    # Score simple et deterministe pour la V1.
-    return len(overlap) / len(query_tokens)
-
-
-def search_chunks(index: VectorIndex, query: str, top_k: int = 3) -> list[CodeChunk]:
-    """Applique le contrat de recherche Step 1 (question -> top chunks).
-
-    Args:
-        - index (VectorIndex): index vectoriel préconstruit.
-        - query (str): question de l'utilisateur.
-        - top_k (int): nombre max de résultats demandés.
-
-    Returns:
-        - list[CodeChunk]: chunks triés par score décroissant.
-
-    Raises:
-        - ValueError: si query est vide ou si top_k est invalide.
-    """
+def search_chunks(index: SearchIndex, query: str, top_k: int = 3) -> list[CodeChunk]:
     normalized_query = query.strip()
     if not normalized_query:
         raise ValueError("query must be a non-empty string")
     if top_k <= 0:
         raise ValueError("top_k must be greater than 0")
-    if not index.chunks_by_id:
+    if not index.chunks_by_file:
         return []
 
     effective_top_k = min(top_k, MAX_RESULTS_V1)
-    target_k = min(effective_top_k, len(index.chunks_by_id))
+    selected_files = _select_top_files(index, normalized_query, limit=TOP_FILES_LIMIT)
+    if not selected_files:
+        return []
 
-    try:
-        client = _get_chroma_client()
-        collection = client.get_collection(name=index.collection_name)
-        query_embedding = _embed_texts([normalized_query])[0]
-        results = collection.query(
-            query_embeddings=[query_embedding],
-            n_results=target_k,
-            include=["distances"],
-        )
-
-        result_ids = results.get("ids", [[]])
-        top_ids = result_ids[0] if result_ids else []
-        result_distances = results.get("distances", [[]])
-        top_distances = result_distances[0] if result_distances else []
-
-        scored_chunks: list[CodeChunk] = []
-        for position, chunk_id in enumerate(top_ids):
-            chunk = index.chunks_by_id.get(chunk_id)
-            if chunk is None:
+    scored_chunks: list[CodeChunk] = []
+    for file_path, file_score in selected_files:
+        for chunk in index.chunks_by_file.get(file_path, []):
+            chunk_score = _score_text(normalized_query, chunk.content)
+            if chunk_score <= 0 and file_score <= 0:
                 continue
 
-            distance = top_distances[position] if position < len(top_distances) else 1.0
-            score = max(0.0, 1.0 - float(distance))
-
+            combined_score = (0.85 * chunk_score) + (0.15 * file_score)
             scored_chunks.append(
                 CodeChunk(
                     file_path=chunk.file_path,
                     start_line=chunk.start_line,
                     end_line=chunk.end_line,
                     content=chunk.content,
-                    score=score,
+                    score=combined_score,
                 )
             )
 
-        return scored_chunks[:effective_top_k]
+    if not scored_chunks:
+        return []
 
-    except Exception:
-        # Fallback local en cas d'indisponibilité Chroma/embeddings.
-        pass
+    ranked = sorted(scored_chunks, key=lambda candidate: (-candidate.score, candidate.file_path, candidate.start_line))
+    relevant = [candidate for candidate in ranked if candidate.score >= MIN_RELEVANCE_SCORE]
+    if not relevant:
+        return []
 
-    scored_chunks: list[CodeChunk] = []
-    for chunk in index.chunks_by_id.values():
-        score = _score_chunk(normalized_query, chunk)
-        if score <= 0:
-            continue
-        scored_chunks.append(
-            CodeChunk(
-                file_path=chunk.file_path,
-                start_line=chunk.start_line,
-                end_line=chunk.end_line,
-                content=chunk.content,
-                score=score,
-            )
-        )
-
-    ranked = sorted(
-        scored_chunks,
-        key=lambda candidate: (candidate.score, candidate.file_path, candidate.start_line),
-        reverse=True,
-    )
-    return ranked[:effective_top_k]
+    return relevant[:effective_top_k]
 
 
 def generate_answer(question: str, chunks: list[CodeChunk], repo_url: str) -> str:
-    """Génère la réponse finale du chatbot à partir des chunks récupérés.
-
-    Args:
-        - question (str): question utilisateur.
-        - chunks (list[CodeChunk]): extraits de code jugés pertinents.
-        - repo_url (str): URL du dépôt analysé.
-
-    Returns:
-        - str: texte de réponse utilisateur (ou message d'erreur contrôlé).
-    """
     if not chunks:
-        return (
-            "Je n'ai pas trouve d'extraits de code suffisamment pertinents pour repondre a cette "
-            f"question dans {repo_url}."
-        )
+        return f"Aucun chunk pertinent trouve pour cette question dans {repo_url}."
 
     files_payload = [{"name": chunk.file_path, "content": chunk.content} for chunk in chunks]
     enriched_question = (
