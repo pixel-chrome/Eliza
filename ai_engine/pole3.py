@@ -14,7 +14,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from ai_engine.engine import call_ai
+from ai_engine.engine import call_ai_sync as call_ai
 
 MAX_RESULTS_V1 = 3
 TOP_FILES_LIMIT = 3
