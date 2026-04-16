@@ -15,15 +15,14 @@ SECURITY_ETHICS = "En tant que mentor, tu as la responsabilité de promouvoir de
 
 BOGOSSITOS_BANNER = (
     "```text\n"
-    "BBBBBBB\n"
-    "BB   BB\n"
-    "BB   BB\n"
-    "BBBBBBB\n"
-    "BB   BB\n"
-    "BB   BB\n"
-    "BBBBBBB\n"
-    "```\n"
-    "ogossitos"
+    "BBBBBBB   OOOOO    GGGGGG   OOOOO    SSSSSS   SSSSSS IIIIII  TTTTTT     OOOOO    SSSSSS\n"
+    "BB   BB  OO   OO  GG      OO   OO  SS       SS         II      TT      OO   OO  SS    \n"
+    "BB   BB  OO   OO  GG      OO   OO  SS       SS         II      TT      OO   OO  SS    \n"
+    "BBBBBBB  OO   OO  GG  GG  OO   OO   SSSSS    SSSSS     II      TT      OO   OO   SSSSS\n"
+    "BB   BB  OO   OO  GG   GG OO   OO       SS       SS    II      TT      OO   OO      SS\n"
+    "BB   BB  OO   OO  GG   GG OO   OO       SS       SS    II      TT      OO   OO      SS\n"
+    "BBBBBBB   OOOOO    GGGGG   OOOOO   SSSSSS   SSSSSS   IIIIII    TT       OOOOO   SSSSSS\n"
+    "```"
 )
 
 
