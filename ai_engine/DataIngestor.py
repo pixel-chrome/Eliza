@@ -125,7 +125,7 @@ def analyse_fichiers(fichier):
         return "<Erreur de lecture : encodage non supporté ou fichier binaire>"
 
 
-def construire_arborescence(chemin="./dossier_destination"):
+def construire_arborescence(chemin="./dossier_destination", repo_url="", dossier_racine="./dossier_destination"):
     dict_arborescence = {}
     
     if not os.path.exists(chemin):
@@ -138,10 +138,25 @@ def construire_arborescence(chemin="./dossier_destination"):
             continue
             
         chemin_complet = os.path.join(chemin, item)
+        
+        # Logique pour construire le lien GitHub
+        chemin_relatif = os.path.relpath(chemin_complet, dossier_racine)
+        parties = chemin_relatif.replace('\\', '/').split('/')
+        github_link = ""
+        # parties[0] contiendra le dossier principal du zip, ex: "LeNomDuRepo-main"
+        if len(parties) > 1 and repo_url:
+            # On reforme le chemin de fichier (sans le dossier principal du zip)
+            vrai_chemin = "/".join(parties[1:])
+            # On suppose que link par défaut utilise la branche main
+            github_link = f"{repo_url.rstrip('/')}/blob/main/{vrai_chemin}"
+            
         if os.path.isdir(chemin_complet):
-            dict_arborescence[item] = construire_arborescence(chemin_complet)
+            dict_arborescence[item] = construire_arborescence(chemin_complet, repo_url, dossier_racine)
         else:
-            dict_arborescence[item] = analyse_fichiers(chemin_complet)
+            dict_arborescence[item] = {
+                "analyse": analyse_fichiers(chemin_complet),
+                "url": github_link
+            }
             
     return dict_arborescence
 
@@ -159,7 +174,14 @@ if __name__ == "__main__":
     
     try:
         recup_repo(repo_url)
-        arborescence = construire_arborescence("./dossier_destination")
+        # On passe désormais l'url au crawler pour générer les liens
+        arborescence = construire_arborescence("./dossier_destination", repo_url)
+        
+        # On crée un objet global contenant l'URL et l'arborescence
+        donnees_finales = {
+            "repository_url": repo_url,
+            "arborescence": arborescence
+        }
         
         # Extraire le nom du repo pour nommer le fichier JSON (ex: "Arch")
         clean_url = repo_url.rstrip('/').replace('.git', '')
@@ -172,15 +194,15 @@ if __name__ == "__main__":
             
         json_filename = os.path.join(output_dir, f"{repo_name}.json")
         
-        # Enregistrer le JSON dans un fichier (le mode "w" écrase le fichier s'il existe déjà)
+        # Enregistrer le JSON global (avec l'URL) dans un fichier
         with open(json_filename, 'w', encoding='utf-8') as f:
-            json.dump(arborescence, f, ensure_ascii=False, indent=4)
+            json.dump(donnees_finales, f, ensure_ascii=False, indent=4)
         
         # On remet l'output standard normal
         sys.stdout = old_stdout
         
-        # On affiche uniquement le dictionnaire en JSON pour Node.js
-        print(json.dumps(arborescence, ensure_ascii=False))
+        # On affiche uniquement le dictionnaire global en JSON pour Node.js
+        print(json.dumps(donnees_finales, ensure_ascii=False))
     except Exception as e:
         sys.stdout = old_stdout
         print(json.dumps({"error": str(e), "message": "Erreur lors du traitement du repo."}))
