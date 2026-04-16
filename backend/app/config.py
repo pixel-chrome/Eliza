@@ -44,7 +44,6 @@ class Settings:
         - rag_top_k (int): nombre max de chunks retournés par recherche.
         - chunk_size_lines (int): taille d'un chunk en nombre de lignes.
         - chunk_overlap_lines (int): chevauchement entre chunks consécutifs.
-        - embedding_model (str): nom du modèle d'embedding local.
         - cors_origins (list[str]): origines autorisées par CORS.
     """
 
@@ -57,7 +56,6 @@ class Settings:
     rag_top_k: int
     chunk_size_lines: int
     chunk_overlap_lines: int
-    embedding_model: str
     cors_origins: list[str]
 
 
@@ -80,10 +78,6 @@ def load_settings() -> Settings:
     overlap_raw = _env_int("CHUNK_OVERLAP_LINES", 15)
     chunk_overlap_lines = max(0, min(overlap_raw, chunk_size_lines - 1))
 
-    embedding_model = os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2").strip()
-    if not embedding_model:
-        embedding_model = "all-MiniLM-L6-v2"
-
     return Settings(
         temp_root=temp_root,
         max_repo_size_bytes=_env_int("MAX_REPO_SIZE_MB", 75) * 1024 * 1024,
@@ -94,7 +88,6 @@ def load_settings() -> Settings:
         rag_top_k=max(1, _env_int("RAG_TOP_K", 3)),
         chunk_size_lines=chunk_size_lines,
         chunk_overlap_lines=chunk_overlap_lines,
-        embedding_model=embedding_model,
         cors_origins=origins,
     )
 
