@@ -11,10 +11,21 @@ import re
 IGNORE_DIRS = {'.git', '__pycache__', 'node_modules', 'venv', 'env', '.vscode', '.idea', 'build', 'dist'}
 IGNORE_EXTS = {'.png', '.jpg', '.jpeg', '.gif', '.pdf', '.zip', '.tar', '.gz', '.exe', '.dll', '.so', '.o', '.pyc'}
 
-def recup_repo(url):
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT_DIR = os.path.dirname(BASE_DIR)
+DEFAULT_EXTRACT_DIR = os.path.join(BASE_DIR, "dossier_destination")
+DEFAULT_OUTPUT_DIR = os.path.join(REPO_ROOT_DIR, "backend", "app", "json")
+DEFAULT_ZIP_PATH = os.path.join(BASE_DIR, "repo.zip")
+
+
+def _repo_name_from_url(repo_url):
+    clean_url = repo_url.rstrip('/').replace('.git', '')
+    repo_name = clean_url.split('/')[-1]
+    return repo_name or "repository"
+
+
+def recup_repo(url, extract_to=DEFAULT_EXTRACT_DIR, zip_path=DEFAULT_ZIP_PATH):
     clean_url = url.rstrip('/')
-    zip_path = "repo.zip"
-    extract_to = "./dossier_destination"
 
     # Nettoyer l'ancien dossier pour éviter que les fichiers d'un ancien repo ne s'y mêlent
     if os.path.exists(extract_to):
@@ -35,7 +46,6 @@ def recup_repo(url):
         zip_ref.extractall(extract_to)
 
     os.remove(zip_path)
-    print("Fichiers récupérés avec succès !")
 
 def extraire_structure(content, ext):
     # 1. Analyse spécifique pour Python
@@ -160,50 +170,63 @@ def construire_arborescence(chemin="./dossier_destination", repo_url="", dossier
             
     return dict_arborescence
 
+
+def compter_fichiers_analyses(node):
+    if isinstance(node, dict):
+        if "analyse" in node and "url" in node:
+            return 1
+        return sum(compter_fichiers_analyses(value) for value in node.values())
+    if isinstance(node, list):
+        return sum(compter_fichiers_analyses(item) for item in node)
+    return 0
+
+
+def ingest_repository(
+    repo_url,
+    extract_to=DEFAULT_EXTRACT_DIR,
+    output_dir=DEFAULT_OUTPUT_DIR,
+    zip_path=DEFAULT_ZIP_PATH,
+):
+    if not repo_url or not isinstance(repo_url, str):
+        raise ValueError("Aucune URL fournie.")
+
+    normalized_url = repo_url.strip()
+    try:
+        recup_repo(normalized_url, extract_to=extract_to, zip_path=zip_path)
+
+        arborescence = construire_arborescence(extract_to, normalized_url, extract_to)
+        repo_name = _repo_name_from_url(normalized_url)
+
+        os.makedirs(output_dir, exist_ok=True)
+        json_filename = os.path.join(output_dir, f"{repo_name}.json")
+
+        donnees_finales = {
+            "repository_url": normalized_url,
+            "arborescence": arborescence,
+            "file_count": compter_fichiers_analyses(arborescence),
+            "json_path": os.path.abspath(json_filename),
+        }
+
+        with open(json_filename, 'w', encoding='utf-8') as f:
+            json.dump(donnees_finales, f, ensure_ascii=False, indent=4)
+
+        return donnees_finales
+    finally:
+        if os.path.exists(extract_to):
+            shutil.rmtree(extract_to, ignore_errors=True)
+        if os.path.exists(zip_path):
+            os.remove(zip_path)
+
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         print(json.dumps({"error": "Aucune URL fournie."}))
         sys.exit(1)
         
     repo_url = sys.argv[1]
-    
-    # On supprime temporairement l'output standard (les prints) pour garder le JSON propre
-    import io
-    old_stdout = sys.stdout
-    sys.stdout = io.StringIO()
-    
+
     try:
-        recup_repo(repo_url)
-        # On passe désormais l'url au crawler pour générer les liens
-        arborescence = construire_arborescence("./dossier_destination", repo_url)
-        
-        # On crée un objet global contenant l'URL et l'arborescence
-        donnees_finales = {
-            "repository_url": repo_url,
-            "arborescence": arborescence
-        }
-        
-        # Extraire le nom du repo pour nommer le fichier JSON (ex: "Arch")
-        clean_url = repo_url.rstrip('/').replace('.git', '')
-        repo_name = clean_url.split('/')[-1]
-        
-        # Créer le dossier 'json_outputs' s'il n'existe pas
-        output_dir = "json_outputs"
-        if not os.path.exists(output_dir):
-            os.makedirs(output_dir)
-            
-        json_filename = os.path.join(output_dir, f"{repo_name}.json")
-        
-        # Enregistrer le JSON global (avec l'URL) dans un fichier
-        with open(json_filename, 'w', encoding='utf-8') as f:
-            json.dump(donnees_finales, f, ensure_ascii=False, indent=4)
-        
-        # On remet l'output standard normal
-        sys.stdout = old_stdout
-        
-        # On affiche uniquement le dictionnaire global en JSON pour Node.js
+        donnees_finales = ingest_repository(repo_url)
         print(json.dumps(donnees_finales, ensure_ascii=False))
     except Exception as e:
-        sys.stdout = old_stdout
         print(json.dumps({"error": str(e), "message": "Erreur lors du traitement du repo."}))
         sys.exit(1)
