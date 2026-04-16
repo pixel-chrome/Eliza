@@ -5,3 +5,7 @@ backend/.venv
 ai_engine/.env
 backend/app/__pycache__/
 backend/app/api/__pycache__/
+venv/
+**/__pycache__/
+*.pyc
+Partie*

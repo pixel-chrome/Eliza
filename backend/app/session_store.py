@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Lock
 
-from ai_engine.pole3 import CodeChunk
+from ai_engine.pole3 import SearchIndex
 
 
 @dataclass
@@ -15,7 +15,7 @@ class SessionContext:
     repo_url: str
     workspace_dir: Path
     source_dir: Path
-    index: list[CodeChunk]
+    index: SearchIndex
     file_count: int
     total_bytes: int
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))

@@ -1,67 +1,71 @@
-# Technical Consultant Dashboard + API Bridge
+# Tableau de Bord Technical Consultant + API Bridge
 
-This repository contains two applications:
+Ce depot contient deux applications:
 
-- `frontend/`: Single Page Application in Next.js (React) with a dark dashboard UI.
-- `backend/`: FastAPI service bridging GitHub repository ingestion and a Pole 3 style RAG chat flow.
+- `frontend/`: application web Single Page en Next.js (React) avec une interface dashboard sombre.
+- `backend/`: service FastAPI qui relie l'ingestion de depot GitHub et un flux de chat RAG style Pole 3.
 
-## Features
+## Fonctionnalites
 
 ### Frontend (Next.js)
 
-- URL input + `Analyser` button to ingest a GitHub project.
-- Split-screen dashboard:
-	- left: chatbot with message bubbles,
-	- right: dynamic display panel.
-- Mermaid integration:
-	- if the assistant message contains Mermaid code (for example `graph TD`), it is rendered as a visual diagram.
-- Code blocks with syntax highlighting (Prism via `react-syntax-highlighter`).
-- Dark mode visual style tailored for technical/SaaS workflows.
+- Champ URL + bouton `Analyser` pour ingerer un projet GitHub.
+- Dashboard en ecran partage:
+	- gauche: chatbot avec bulles de messages,
+	- droite: panneau d'affichage dynamique.
+- Integration Mermaid:
+	- si un message assistant contient du code Mermaid (par exemple `graph TD`), il est rendu en diagramme visuel.
+- Blocs de code avec coloration syntaxique (Prism via `react-syntax-highlighter`).
+- Style visuel dark mode adapte aux usages techniques/SaaS.
 
 ### Backend (FastAPI)
 
 - `POST /ingest`
-	- accepts a GitHub URL,
-	- clones repository with GitPython into a temporary session folder,
-	- filters non-source artifacts (`.git`, `node_modules`, images, binaries),
-	- indexes source files for retrieval.
+	- accepte une URL GitHub,
+	- clone le depot avec GitPython dans un dossier temporaire de session,
+	- filtre les artefacts non source (`.git`, `node_modules`, images, binaires),
+	- indexe les fichiers source pour la recherche.
 - `POST /chat`
-	- receives user question + `session_id`,
-	- retrieves relevant code chunks (RAG step),
-	- generates an answer from retrieved context,
-	- can emit Mermaid blocks for architecture-oriented questions.
-- Session memory:
-	- each session keeps the active repository context across messages.
-- Safety constraints:
-	- max cloned repo size,
-	- max source files,
-	- max total source payload,
-	- max file size,
-	- TTL-based session cleanup.
+	- recoit la question utilisateur + `session_id`,
+	- recupere les chunks de code pertinents (etape RAG),
+	- genere une reponse depuis le contexte recupere,
+	- peut emettre des blocs Mermaid pour les questions orientees architecture.
+- Memoire de session:
+	- chaque session conserve le contexte du depot actif entre les messages.
+- Contraintes de securite:
+	- taille max du depot clone,
+	- nombre max de fichiers source,
+	- volume total max de source,
+	- taille max par fichier,
+	- nettoyage des sessions expirees (TTL).
 
-## Run Backend
+## Lancer le Backend
 
 ```bash
 cd backend
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+ollama pull qwen2.5-coder:3b
+ollama serve
+PYTHONPATH="$(pwd)/.." python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Optional environment variables:
+Variables d'environnement optionnelles:
 
-- `MAX_REPO_SIZE_MB` (default `75`)
-- `MAX_SOURCE_FILES` (default `2000`)
-- `MAX_SOURCE_BYTES_MB` (default `30`)
-- `MAX_SINGLE_FILE_MB` (default `3`)
-- `SESSION_TTL_MINUTES` (default `180`)
-- `RAG_TOP_K` (default `5`)
-- `CORS_ORIGINS` (default `http://localhost:3000,http://127.0.0.1:3000`)
-- `OPENAI_API_KEY` (optional, enables real LLM answer generation)
-- `OPENAI_MODEL` (optional, default `gpt-4o-mini`)
+- `MAX_REPO_SIZE_MB` (defaut `75`)
+- `MAX_SOURCE_FILES` (defaut `2000`)
+- `MAX_SOURCE_BYTES_MB` (defaut `30`)
+- `MAX_SINGLE_FILE_MB` (defaut `3`)
+- `SESSION_TTL_MINUTES` (defaut `180`)
+- `RAG_TOP_K` (defaut `3`)
+- `CORS_ORIGINS` (defaut `http://localhost:3000,http://127.0.0.1:3000`)
+- `OLLAMA_BASE_URL` (defaut `http://127.0.0.1:11434`)
+- `OLLAMA_MODEL` (defaut `qwen2.5-coder:3b`)
+- `OLLAMA_TIMEOUT_SECONDS` (defaut `120`)
+- `OLLAMA_TEMPERATURE` (defaut `0.5`)
 
-## Run Frontend
+## Lancer le Frontend
 
 ```bash
 cd frontend
@@ -69,13 +73,13 @@ npm install
 NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Ouvrir `http://localhost:3000`.
 
-## API Contracts
+## Contrats API
 
 ### `POST /ingest`
 
-Request:
+Requete:
 
 ```json
 {
@@ -84,7 +88,7 @@ Request:
 }
 ```
 
-Response:
+Reponse:
 
 ```json
 {
@@ -98,22 +102,22 @@ Response:
 
 ### `POST /chat`
 
-Request:
+Requete:
 
 ```json
 {
 	"session_id": "uuid",
-	"question": "Show me the architecture"
+	"question": "Montre-moi l'architecture"
 }
 ```
 
-Response:
+Reponse:
 
 ```json
 {
 	"session_id": "uuid",
 	"project_url": "https://github.com/owner/repo",
-	"answer": "... potentially includes ```mermaid ... ``` blocks ...",
+	"answer": "... peut inclure des blocs ```mermaid ... ``` ...",
 	"relevant_chunks": [
 		{
 			"file_path": "backend/app/main.py",

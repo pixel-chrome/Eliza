@@ -12,7 +12,7 @@ from git import GitCommandError, Repo
 from app.config import Settings
 
 GITHUB_URL_REGEX = re.compile(
-    r"^https://(www\\.)?github\\.com/[^/\\s]+/[^/\\s]+/?$",
+    r"^https://(www\.)?github\.com/[^/\s]+/[^/\s]+/?$",
     re.IGNORECASE,
 )
 

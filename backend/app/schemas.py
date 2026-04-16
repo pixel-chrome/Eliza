@@ -19,18 +19,22 @@ class IngestResponse(BaseModel):
 class ChatRequest(BaseModel):
     session_id: str
     question: str
+    json_file: str = Field(..., examples=["Portfolio.json"])
 
 
-class RelevantChunk(BaseModel):
+class ChunkResult(BaseModel):
     file_path: str
     start_line: int
     end_line: int
-    content_preview: str
-    score: float
+    weight: int
+    chunk_1: str | None = None
+    chunk_2: str | None = None
+    chunk_3: str | None = None
 
 
 class ChatResponse(BaseModel):
     session_id: str
     project_url: str
+    question: str
     answer: str
-    relevant_chunks: list[RelevantChunk] = Field(default_factory=list)
+    chunks: list[ChunkResult] = Field(default_factory=list)
