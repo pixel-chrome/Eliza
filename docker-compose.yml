@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  # Le service Backend (Node.js) qui va exécuter l'IA Python
+  backend:
+    build: 
+      context: .
+      dockerfile: ./backend/Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+    restart: unless-stopped
+    volumes:
+      - ./json_outputs:/usr/src/app/json_outputs
+
+  # Le service Frontend (Nginx pour servir les fichiers HTML/CSS/JS)
+  frontend:
+    build: 
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "8081:80" # Accessible sur http://localhost:8081
+    depends_on:
+      - backend
+    restart: unless-stopped

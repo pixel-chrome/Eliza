@@ -1,0 +1,187 @@
+import sys
+import json
+import urllib.request
+import zipfile
+import os
+import shutil
+import ast
+import re
+
+# Liste des dossiers et extensions à ignorer pour alléger l'analyse
+IGNORE_DIRS = {'.git', '__pycache__', 'node_modules', 'venv', 'env', '.vscode', '.idea', 'build', 'dist'}
+IGNORE_EXTS = {'.png', '.jpg', '.jpeg', '.gif', '.pdf', '.zip', '.tar', '.gz', '.exe', '.dll', '.so', '.o', '.pyc'}
+
+def recup_repo(url):
+    clean_url = url.rstrip('/')
+    zip_path = "repo.zip"
+    extract_to = "./dossier_destination"
+
+    # Nettoyer l'ancien dossier pour éviter que les fichiers d'un ancien repo ne s'y mêlent
+    if os.path.exists(extract_to):
+        shutil.rmtree(extract_to, ignore_errors=True)
+
+    # Tenter avec main, si erreur 404, tenter avec master
+    try:
+        repo_zip_url = f"{clean_url}/archive/refs/heads/main.zip"
+        urllib.request.urlretrieve(repo_zip_url, zip_path)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            repo_zip_url = f"{clean_url}/archive/refs/heads/master.zip"
+            urllib.request.urlretrieve(repo_zip_url, zip_path)
+        else:
+            raise e
+
+    with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+        zip_ref.extractall(extract_to)
+
+    os.remove(zip_path)
+    print("Fichiers récupérés avec succès !")
+
+def extraire_structure(content, ext):
+    # 1. Analyse spécifique pour Python
+    if ext.lower() == '.py':
+        try:
+            tree = ast.parse(content)
+            elements = []
+            for node in tree.body:
+                if isinstance(node, ast.ClassDef):
+                    elements.append(f"Classe: {node.name}")
+                elif isinstance(node, ast.FunctionDef):
+                    elements.append(f"Fonction: {node.name}")
+            
+            if elements:
+                return " | ".join(elements)
+            return "<Script Python (pas de classe/fonction)>"
+        except SyntaxError:
+            pass # Si erreur de syntaxe, on passe à la méthode générique
+            
+    # 2. Analyse spécifique pour HTML
+    elif ext.lower() in {'.html', '.htm'}:
+        mots_cles = []
+        title_match = re.search(r'<title>(.*?)</title>', content, re.IGNORECASE)
+        if title_match:
+            mots_cles.append(f"Titre: {title_match.group(1)}")
+        
+        h1_matches = re.findall(r'<h1[^>]*>(.*?)</h1>', content, re.IGNORECASE)
+        if h1_matches:
+            mots_cles.append("H1: " + ", ".join(h1_matches[:3])) # Limite à 3
+            
+        if mots_cles:
+            return " | ".join(mots_cles)
+        return "<Fichier HTML (sans titre ni H1)>"
+
+    # 3. Analyse spécifique pour CSS
+    elif ext.lower() == '.css':
+        # Cherche les sélecteurs de classes (.) ou d'ID (#) en début de ligne
+        selectors = re.findall(r'^[ \t]*([.#][a-zA-Z0-9_-]+)[ \t]*\{', content, re.MULTILINE)
+        if selectors:
+            return "Sélecteurs principaux : " + ", ".join(selectors[:10]) # Limite à 10
+        return "<Fichier CSS>"
+
+    # 4. Analyse spécifique pour JSON
+    elif ext.lower() == '.json':
+        try:
+            data = json.loads(content)
+            if isinstance(data, dict):
+                return "Clés principales : " + ", ".join(list(data.keys())[:10])
+            elif isinstance(data, list):
+                return f"<Liste JSON de {len(data)} éléments>"
+        except json.JSONDecodeError:
+            return "<Fichier JSON invalide>"
+
+    # 5. Analyse par Regex pour les autres langages (Java, C#, JS, TS, Go, Rust, Ruby, PHP, etc.)
+    # Cette Regex cherche des mots-clés communs en ignorant les modificateurs comme 'public' ou 'export'
+    pattern = re.compile(
+        r'^\s*(?:public\s+|private\s+|protected\s+|static\s+|export\s+|async\s+)*'
+        r'(?:class|def|function|func|fn|struct|interface|trait|module|enum|type|namespace)\s+([a-zA-Z0-9_]+)', 
+        re.MULTILINE
+    )
+    matches = pattern.findall(content)
+    if matches:
+        # On supprime les doublons éventuels tout en gardant l'ordre
+        elements_uniques = list(dict.fromkeys(matches))
+        return "Éléments clés : " + ", ".join(elements_uniques[:15]) # Limité à 15 pour ne pas surcharger
+        
+    # 6. Fallback pour les fichiers textes sans structure (ex: .md, .txt, scripts bash simples, C/C++)
+    lignes = [l.strip() for l in content.split('\n') if l.strip()][:2]
+    if lignes:
+        return "Aperçu : " + " | ".join(lignes)
+        
+    return "<Fichier vide ou illisible>"
+
+
+def analyse_fichiers(fichier):
+    _, ext = os.path.splitext(fichier)
+    if ext.lower() in IGNORE_EXTS:
+        return "<Fichier ignoré : binaire ou extension non pertinente>"
+
+    try:
+        with open(fichier, 'r', encoding='utf-8') as f:
+            content = f.read()
+            
+        return extraire_structure(content, ext)
+
+    except UnicodeDecodeError:
+        return "<Erreur de lecture : encodage non supporté ou fichier binaire>"
+
+
+def construire_arborescence(chemin="./dossier_destination"):
+    dict_arborescence = {}
+    
+    if not os.path.exists(chemin):
+        return dict_arborescence
+        
+    contenu = os.listdir(chemin)
+    for item in contenu:
+        # On ignore les dossiers lourds ou inutiles pour l'IA
+        if item in IGNORE_DIRS:
+            continue
+            
+        chemin_complet = os.path.join(chemin, item)
+        if os.path.isdir(chemin_complet):
+            dict_arborescence[item] = construire_arborescence(chemin_complet)
+        else:
+            dict_arborescence[item] = analyse_fichiers(chemin_complet)
+            
+    return dict_arborescence
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print(json.dumps({"error": "Aucune URL fournie."}))
+        sys.exit(1)
+        
+    repo_url = sys.argv[1]
+    
+    # On supprime temporairement l'output standard (les prints) pour garder le JSON propre
+    import io
+    old_stdout = sys.stdout
+    sys.stdout = io.StringIO()
+    
+    try:
+        recup_repo(repo_url)
+        arborescence = construire_arborescence("./dossier_destination")
+        
+        # Extraire le nom du repo pour nommer le fichier JSON (ex: "Arch")
+        clean_url = repo_url.rstrip('/').replace('.git', '')
+        repo_name = clean_url.split('/')[-1]
+        
+        # Créer le dossier 'json_outputs' s'il n'existe pas
+        output_dir = "json_outputs"
+        if not os.path.exists(output_dir):
+            os.makedirs(output_dir)
+            
+        json_filename = os.path.join(output_dir, f"{repo_name}.json")
+        
+        # Enregistrer le JSON dans un fichier (le mode "w" écrase le fichier s'il existe déjà)
+        with open(json_filename, 'w', encoding='utf-8') as f:
+            json.dump(arborescence, f, ensure_ascii=False, indent=4)
+        
+        # On remet l'output standard normal
+        sys.stdout = old_stdout
+        
+        # On affiche uniquement le dictionnaire en JSON pour Node.js
+        print(json.dumps(arborescence, ensure_ascii=False))
+    except Exception as e:
+        sys.stdout = old_stdout
+        print(json.dumps({"error": str(e), "message": "Erreur lors du traitement du repo."}))
+        sys.exit(1)

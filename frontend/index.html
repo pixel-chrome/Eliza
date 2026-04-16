@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat & GitHub Repo Analyzer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Assistant IA & Analyseur GitHub</h1>
+        </header>
+
+        <section class="github-section">
+            <h2>Lien du Repository GitHub</h2>
+            <div class="input-group">
+                <input type="text" id="repo-url" placeholder="https://github.com/utilisateur/repo" />
+                <button id="submit-repo-btn">Analyser le repo</button>
+            </div>
+            <div id="repo-status" class="status-message"></div>
+        </section>
+
+        <section class="chat-section">
+            <h2>Chat avec l'IA</h2>
+            <div class="chat-window" id="chat-window">
+                <!-- Les messages s'afficheront ici -->
+                <div class="message ai-message">
+                    <p>Bonjour ! Entrez un lien de repository GitHub ci-dessus ou posez-moi simplement une question.</p>
+                </div>
+            </div>
+            <div class="input-group chat-input-group">
+                <textarea id="chat-input" placeholder="Écrivez votre message ici..." rows="1"></textarea>
+                <button id="send-msg-btn">Envoyer</button>
+            </div>
+        </section>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
