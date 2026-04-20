@@ -100,33 +100,83 @@ Reponse:
 }
 ```
 
-### `POST /chat`
+## Point Buiness
 
-Requete:
+Cette section mappe explicitement les attentes du sujet (business, ethique, fonctionnalites, experience, promotion, delivery/keynote) a la solution implementee dans ce depot.
 
-```json
-{
-	"session_id": "uuid",
-	"question": "Montre-moi l'architecture"
-}
-```
+### 1) Strategie marketing (targets, besoins, objectifs, valeur, ROI, KPIs)
 
-Reponse:
+Positionnement:
+- Produit: assistant technique conversationnel pour audit, comprehension et acceleration de projets software via ingestion GitHub + chat RAG.
+- Cible principale: CTO, lead dev, consultant technique, equipe produit/engineering.
+- Cible secondaire: etudiants en architecture logicielle, freelances en audit codebase.
 
-```json
-{
-	"session_id": "uuid",
-	"project_url": "https://github.com/owner/repo",
-	"answer": "... peut inclure des blocs ```mermaid ... ``` ...",
-	"relevant_chunks": [
-		{
-			"file_path": "backend/app/main.py",
-			"start_line": 1,
-			"end_line": 40,
-			"content_preview": "...",
-			"score": 12.0
-		}
-	]
-}
-```
+Besoins couverts:
+- Comprendre rapidement une base de code inconnue.
+- Reduire le temps d'onboarding technique.
+- Produire des reponses contextualisees (avec extraits de code sources).
+- Obtenir des representations visuelles de l'architecture (Mermaid) pour communiquer plus vite.
 
+Objectifs business:
+- Acquisition: proposer une interface web immediate (URL GitHub + analyse) pour favoriser l'essai.
+- Retention: conserver le contexte par session (`session_id`) pour enchainer les questions sans reconfigurer.
+- Automatisation: reponses techniques semi-automatisees sur architecture, fichiers critiques, logique applicative.
+- Communication: transformer des structures de code en supports lisibles (diagrammes).
+
+Chaine de valeur:
+- Ingestion selective du depot (`POST /ingest`) -> indexation des sources pertinentes ->
+- retrieval de chunks pertinents (`POST /chat`) ->
+- generation de reponse contextualisee ->
+- restitution lisible (chat + code + Mermaid) pour faciliter la decision.
+
+ROI estime (approche simple):
+- Gain de temps sur audit initial et transfert de connaissance.
+- Reduction des iterations de recherche manuelle dans le code.
+- Acceleration de la production de supports d'architecture.
+
+KPIs recommandes:
+- Temps moyen pour identifier les modules cles d'un repo.
+- Taux de reponses jugees "utiles" par les utilisateurs (feedback binaire utile/non utile).
+- Nombre moyen de questions necessaires avant action exploitable.
+- Taux de sessions avec diagrammes Mermaid exploites en revue technique.
+- Latence moyenne d'une requete `/chat` et taux d'echec API.
+
+### 2) Considerations ethiques
+
+Risques identifies:
+- Sur-confiance dans les reponses du chatbot (effet ELIZA applique au contexte technique).
+- Hallucinations eventuelles du modele local.
+- Exposition involontaire de donnees sensibles dans les depots analyses.
+- Biais de couverture lies aux chunks recuperes (RAG top-k).
+
+Mesures deja presentes dans le projet:
+- Contraintes de securite d'ingestion (taille repo, nombre de fichiers, taille totale source, taille max fichier).
+- Filtrage d'artefacts non source (`.git`, binaires, images, `node_modules`).
+- Isolation par session et expiration TTL pour limiter la retention de donnees.
+- Parametrage explicite du moteur local (Ollama) et des limites de timeout.
+
+Bonnes pratiques recommandees pour la soutenance:
+- Preciser que l'outil assiste l'analyse mais ne remplace pas une revue humaine.
+- Eviter l'ingestion de depots prives sensibles sans cadre de gouvernance.
+- Ajouter un avertissement UI sur la verification necessaire des sorties critiques.
+
+### 3) Chatbot fonctionnel et testable
+
+Etat de conformite:
+- Interface texte operationnelle cote frontend (chat en bulles).
+- Mecanisme de reponse operationnel cote backend via pipeline ingestion + RAG + generation.
+- Contrats API explicites (`/ingest`, `/chat`) documentes dans ce README.
+- Test manuel reproductible en local via les commandes de lancement backend/frontend.
+
+Scenario de test minimal:
+1. Lancer backend puis frontend.
+2. Soumettre une URL GitHub avec `Analyser`.
+3. Poser une question ciblee (ex: "Explique l'architecture backend").
+4. Verifier la presence de contexte source (`relevant_chunks`) et, selon la question, d'un bloc Mermaid.
+
+### 4) Landing page et promotion du produit
+
+Le frontend actuel sert a la fois d'interface d'usage et de vitrine produit:
+- Identite visuelle technique (dashboard sombre, composants chat/code/diagramme).
+- Demonstration immediate de la proposition de valeur (depot -> analyse -> reponse exploitable).
+- Mise en avant de cas d'usage concrets: architecture, comprehension module, support onboarding.
