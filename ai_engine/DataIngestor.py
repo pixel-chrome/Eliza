@@ -1,3 +1,12 @@
+"""Récupère un repo GitHub, analyse sa structure et génère un JSON pour l'IA.
+
+Pipeline:
+1. Récupération du repo : Télécharge le repo en ZIP et l'extrait localement.
+2. Construction de l'arborescence : Parcourt les fichiers et dossiers, en ignorant les éléments non pertinents.
+3. Analyse des fichiers : Pour les fichiers code, extrait les éléments clés (classes, fonctions, titres, etc.) pour fournir un aperçu rapide à l'IA.
+"""
+
+
 import sys
 import json
 import urllib.request
@@ -7,7 +16,6 @@ import shutil
 import ast
 import re
 
-# Liste des dossiers et extensions à ignorer pour alléger l'analyse
 IGNORE_DIRS = {'.git', '__pycache__', 'node_modules', 'venv', 'env', '.vscode', '.idea', 'build', 'dist'}
 IGNORE_EXTS = {'.png', '.jpg', '.jpeg', '.gif', '.pdf', '.zip', '.tar', '.gz', '.exe', '.dll', '.so', '.o', '.pyc'}
 
@@ -19,19 +27,35 @@ DEFAULT_ZIP_PATH = os.path.join(BASE_DIR, "repo.zip")
 
 
 def _repo_name_from_url(repo_url):
+    """Extrait le nom du repo à partir de l'URL, en supprimant les éventuels suffixes comme '.git' et les barres obliques finales.
+
+    Args:
+        repo_url (str): L'URL du repository GitHub.
+    Returns:
+        str: Le nom du repository extrait de l'URL.
+    """
     clean_url = repo_url.rstrip('/').replace('.git', '')
     repo_name = clean_url.split('/')[-1]
     return repo_name or "repository"
 
 
 def recup_repo(url, extract_to=DEFAULT_EXTRACT_DIR, zip_path=DEFAULT_ZIP_PATH):
+    """
+    Récupère un repo GitHub et l'extrait dans un dossier spécifié.
+    Args:
+        url (str): L'URL du repository GitHub.
+        extract_to (str): Le chemin du dossier où extraire le contenu du repo.
+        zip_path (str): Le chemin temporaire pour stocker le fichier ZIP téléchargé.
+    Returns:
+        None
+    """
     clean_url = url.rstrip('/')
 
-    # Nettoyer l'ancien dossier pour éviter que les fichiers d'un ancien repo ne s'y mêlent
+    
     if os.path.exists(extract_to):
         shutil.rmtree(extract_to, ignore_errors=True)
 
-    # Tenter avec main, si erreur 404, tenter avec master
+    
     try:
         repo_zip_url = f"{clean_url}/archive/refs/heads/main.zip"
         urllib.request.urlretrieve(repo_zip_url, zip_path)
@@ -48,7 +72,15 @@ def recup_repo(url, extract_to=DEFAULT_EXTRACT_DIR, zip_path=DEFAULT_ZIP_PATH):
     os.remove(zip_path)
 
 def extraire_structure(content, ext):
-    # 1. Analyse spécifique pour Python
+    """
+    Extrait les éléments clés d'un fichier en fonction de son extension pour fournir un aperçu rapide à l'IA.
+    Args:
+        content (str): Le contenu du fichier à analyser.
+        ext (str): L'extension du fichier.
+    Returns:
+        str: Les éléments clés extraits du fichier.
+    """
+    # Python
     if ext.lower() == '.py':
         try:
             tree = ast.parse(content)
@@ -63,9 +95,9 @@ def extraire_structure(content, ext):
                 return " | ".join(elements)
             return "<Script Python (pas de classe/fonction)>"
         except SyntaxError:
-            pass # Si erreur de syntaxe, on passe à la méthode générique
+            pass
             
-    # 2. Analyse spécifique pour HTML
+    # HTML
     elif ext.lower() in {'.html', '.htm'}:
         mots_cles = []
         title_match = re.search(r'<title>(.*?)</title>', content, re.IGNORECASE)
@@ -80,15 +112,15 @@ def extraire_structure(content, ext):
             return " | ".join(mots_cles)
         return "<Fichier HTML (sans titre ni H1)>"
 
-    # 3. Analyse spécifique pour CSS
+    # CSS
     elif ext.lower() == '.css':
-        # Cherche les sélecteurs de classes (.) ou d'ID (#) en début de ligne
+        
         selectors = re.findall(r'^[ \t]*([.#][a-zA-Z0-9_-]+)[ \t]*\{', content, re.MULTILINE)
         if selectors:
-            return "Sélecteurs principaux : " + ", ".join(selectors[:10]) # Limite à 10
+            return "Sélecteurs principaux : " + ", ".join(selectors[:10]) 
         return "<Fichier CSS>"
 
-    # 4. Analyse spécifique pour JSON
+    # JSON
     elif ext.lower() == '.json':
         try:
             data = json.loads(content)
@@ -99,8 +131,7 @@ def extraire_structure(content, ext):
         except json.JSONDecodeError:
             return "<Fichier JSON invalide>"
 
-    # 5. Analyse par Regex pour les autres langages (Java, C#, JS, TS, Go, Rust, Ruby, PHP, etc.)
-    # Cette Regex cherche des mots-clés communs en ignorant les modificateurs comme 'public' ou 'export'
+    # (Java, C#, JS, TS, Go, Rust, Ruby, PHP, etc.)
     pattern = re.compile(
         r'^\s*(?:public\s+|private\s+|protected\s+|static\s+|export\s+|async\s+)*'
         r'(?:class|def|function|func|fn|struct|interface|trait|module|enum|type|namespace)\s+([a-zA-Z0-9_]+)', 
@@ -108,11 +139,10 @@ def extraire_structure(content, ext):
     )
     matches = pattern.findall(content)
     if matches:
-        # On supprime les doublons éventuels tout en gardant l'ordre
         elements_uniques = list(dict.fromkeys(matches))
-        return "Éléments clés : " + ", ".join(elements_uniques[:15]) # Limité à 15 pour ne pas surcharger
+        return "Éléments clés : " + ", ".join(elements_uniques[:15]) 
         
-    # 6. Fallback pour les fichiers textes sans structure (ex: .md, .txt, scripts bash simples, C/C++)
+    # .md, .txt, scripts bash simples, C/C++
     lignes = [l.strip() for l in content.split('\n') if l.strip()][:2]
     if lignes:
         return "Aperçu : " + " | ".join(lignes)
@@ -121,6 +151,14 @@ def extraire_structure(content, ext):
 
 
 def analyse_fichiers(fichier):
+    """
+    Analyse un fichier et extrait ses éléments clés.
+
+    Args:
+        fichier (str): Chemin vers le fichier à analyser
+    Returns:
+        str: Les éléments clés extraits du fichier
+    """
     _, ext = os.path.splitext(fichier)
     if ext.lower() in IGNORE_EXTS:
         return "<Fichier ignoré : binaire ou extension non pertinente>"
@@ -136,6 +174,16 @@ def analyse_fichiers(fichier):
 
 
 def construire_arborescence(chemin="./dossier_destination", repo_url="", dossier_racine="./dossier_destination"):
+    """
+    Construit une arborescence de fichiers à partir d'un chemin donné.
+
+    Args:
+        chemin (str): Le chemin du dossier à parcourir.
+        repo_url (str): L'URL du repository GitHub pour construire les liens.
+        dossier_racine (str): Le chemin du dossier racine pour calculer les chemins relatifs.
+    Returns:
+        dict: Une arborescence représentant la structure des fichiers et dossiers, avec les analyses et les liens GitHub pour les fichiers.
+    """
     dict_arborescence = {}
     
     if not os.path.exists(chemin):
@@ -172,6 +220,12 @@ def construire_arborescence(chemin="./dossier_destination", repo_url="", dossier
 
 
 def compter_fichiers_analyses(node):
+    """
+    Compte le nombre de fichiers analysés dans l'arborescence.
+        Args:node(dict or list): Un nœud de l'arborescence, qui peut être un dictionnaire (pour les dossiers) ou une liste (pour les fichiers).
+    Returns:
+        int: Le nombre de fichiers analysés.
+    """
     if isinstance(node, dict):
         if "analyse" in node and "url" in node:
             return 1
@@ -187,6 +241,16 @@ def ingest_repository(
     output_dir=DEFAULT_OUTPUT_DIR,
     zip_path=DEFAULT_ZIP_PATH,
 ):
+    """
+    Crée une arborescence de fichiers à partir d'un repository GitHub, en analysant les fichiers pour extraire les éléments clés, et génère un JSON structuré pour l'IA.
+    Args:
+        repo_url (str): L'URL du repository GitHub.
+        extract_to (str): Le chemin où extraire les fichiers.
+        output_dir (str): Le chemin du dossier de sortie.
+        zip_path (str): Le chemin du fichier zip à extraire.
+    Returns:
+        dict: Les données finales structurées.
+    """
     if not repo_url or not isinstance(repo_url, str):
         raise ValueError("Aucune URL fournie.")
 

@@ -1,0 +1,235 @@
+{
+    "repository_url": "https://github.com/Wallygatorkss/Jarvis",
+    "arborescence": {
+        "Jarvis-main": {
+            "requirements-gui.txt": {
+                "analyse": "Aperçu : # Dépendances pour l'interface graphique JARVIS (jarvis_app.py) | google-genai>=1.0.0",
+                "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/requirements-gui.txt"
+            },
+            "voice": {
+                "__init__.py": {
+                    "analyse": "<Script Python (pas de classe/fonction)>",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/voice/__init__.py"
+                },
+                "audio_capture.py": {
+                    "analyse": "Classe: AudioCapture",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/voice/audio_capture.py"
+                },
+                "transcriber.py": {
+                    "analyse": "Classe: Transcriber",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/voice/transcriber.py"
+                },
+                "synthesizer.py": {
+                    "analyse": "Classe: Synthesizer",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/voice/synthesizer.py"
+                }
+            },
+            "research": {
+                "__init__.py": {
+                    "analyse": "<Script Python (pas de classe/fonction)>",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/research/__init__.py"
+                },
+                "github_agent.py": {
+                    "analyse": "Classe: RepoResult | Classe: FileContent | Classe: ImprovementItem | Classe: ResearchReport | Classe: _RateLimiter | Classe: GitHubResearchAgent",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/research/github_agent.py"
+                }
+            },
+            "test_capture.wav": {
+                "analyse": "<Erreur de lecture : encodage non supporté ou fichier binaire>",
+                "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/test_capture.wav"
+            },
+            "main.py": {
+                "analyse": "Classe: Jarvis | Fonction: print_banner | Fonction: print_help",
+                "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/main.py"
+            },
+            "backups": {
+                "test_agentic_calculator_20260312_095555.py": {
+                    "analyse": "Fonction: add | Fonction: subtract | Fonction: multiply",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/backups/test_agentic_calculator_20260312_095555.py"
+                }
+            },
+            "test_models.py": {
+                "analyse": "<Script Python (pas de classe/fonction)>",
+                "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/test_models.py"
+            },
+            "README.md": {
+                "analyse": "Éléments clés : say_hello",
+                "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/README.md"
+            },
+            "test_production_grade.py": {
+                "analyse": "Fonction: section | Fonction: check | Fonction: summary",
+                "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/test_production_grade.py"
+            },
+            "layers": {
+                "deep.py": {
+                    "analyse": "Classe: DeepEngine",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/layers/deep.py"
+                },
+                "self_reflection.py": {
+                    "analyse": "Classe: SelfReflectionEngine",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/layers/self_reflection.py"
+                },
+                "__init__.py": {
+                    "analyse": "<Script Python (pas de classe/fonction)>",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/layers/__init__.py"
+                },
+                "length_governor.py": {
+                    "analyse": "Fonction: govern_length | Fonction: _truncate_at_sentence",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/layers/length_governor.py"
+                },
+                "conversation.py": {
+                    "analyse": "Classe: UserModel | Classe: ToneLock | Classe: ConversationContext | Classe: ConversationEngine",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/layers/conversation.py"
+                },
+                "strategy.py": {
+                    "analyse": "Fonction: _strategy_de_escalate | Fonction: _strategy_deepen_engagement | Fonction: _strategy_handle_testing | Fonction: _strategy_redirect_stale | Fonction: _strategy_support_vulnerability | Fonction: _strategy_match_energy | Fonction: _strategy_handle_dominance | Fonction: _strategy_default | Classe: StrategyEngine",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/layers/strategy.py"
+                },
+                "response_planner.py": {
+                    "analyse": "Classe: ResponsePolicy | Classe: ResponsePlanner",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/layers/response_planner.py"
+                },
+                "social.py": {
+                    "analyse": "Classe: MoodTracker | Classe: RepetitionDetector | Classe: EngagementTracker | Classe: RelationshipTracker | Fonction: detect_conversation_arc | Classe: SocialIntentClassifier | Classe: SocialEngine | Fonction: _clamp",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/layers/social.py"
+                },
+                "reflex.py": {
+                    "analyse": "Fonction: _build_index | Fonction: _levenshtein | Fonction: _fuzzy_match | Fonction: _time_response | Fonction: _date_response | Fonction: _greeting_response | Fonction: _farewell_response | Fonction: _gratitude_response | Fonction: _how_are_you_response | Fonction: _identity_response | Fonction: _capabilities_response | Fonction: _affirmation_response | Fonction: _negation_response | Fonction: _system_status_response | Fonction: _help_response | Classe: ReflexEngine",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/layers/reflex.py"
+                },
+                "identity.py": {
+                    "analyse": "Classe: IdentityCore",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/layers/identity.py"
+                }
+            },
+            "memory": {
+                "__init__.py": {
+                    "analyse": "<Script Python (pas de classe/fonction)>",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/memory/__init__.py"
+                },
+                "store.py": {
+                    "analyse": "Fonction: _score_entry | Classe: MemoryStore",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/memory/store.py"
+                }
+            },
+            "data": {
+                "memory.db": {
+                    "analyse": "<Erreur de lecture : encodage non supporté ou fichier binaire>",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/data/memory.db"
+                },
+                "jarvis.log": {
+                    "analyse": "Aperçu : 02:24:32 [INFO] jarvis — Initializing JARVIS... | 02:24:32 [INFO] jarvis — JARVIS ready — Model: llama3.1:8b-instruct-q4_K_M, Context: 4096",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/data/jarvis.log"
+                },
+                "memory": {
+                    "jarvis_memory.json": {
+                        "analyse": "Clés principales : mon_age, user_name",
+                        "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/data/memory/jarvis_memory.json"
+                    }
+                },
+                "identity": {
+                    "identity.json": {
+                        "analyse": "Clés principales : wit, warmth, directness, curiosity, patience, confidence, signature_phrases, opinions, humor_style, user_quirks_noticed",
+                        "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/data/identity/identity.json"
+                    }
+                }
+            },
+            "FULL_CODE_EXPORT.txt": {
+                "analyse": "<Erreur de lecture : encodage non supporté ou fichier binaire>",
+                "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/FULL_CODE_EXPORT.txt"
+            },
+            "observability": {
+                "metrics.py": {
+                    "analyse": "Classe: MetricsCollector",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/observability/metrics.py"
+                },
+                "tracer.py": {
+                    "analyse": "Classe: MessageTimeline | Fonction: estimate_tokens",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/observability/tracer.py"
+                },
+                "__init__.py": {
+                    "analyse": "<Script Python (pas de classe/fonction)>",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/observability/__init__.py"
+                }
+            },
+            "memory.json": {
+                "analyse": "Clés principales : nom_utilisateur, importance",
+                "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/memory.json"
+            },
+            "core": {
+                "kill_switch.py": {
+                    "analyse": "Fonction: freeze | Fonction: unfreeze | Fonction: shutdown | Fonction: wipe_memory",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/core/kill_switch.py"
+                },
+                "anthropic_client.py": {
+                    "analyse": "Classe: AnthropicClient",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/core/anthropic_client.py"
+                },
+                "__init__.py": {
+                    "analyse": "<Script Python (pas de classe/fonction)>",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/core/__init__.py"
+                },
+                "config.py": {
+                    "analyse": "Classe: Config",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/core/config.py"
+                },
+                "identity_lock.py": {
+                    "analyse": "Classe: IdentityLock",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/core/identity_lock.py"
+                },
+                "token_budget.py": {
+                    "analyse": "Classe: SystemPressure | Classe: TokenBudgetController",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/core/token_budget.py"
+                },
+                "ethics_core.py": {
+                    "analyse": "Classe: ActionVerdict | Fonction: check_action | Fonction: may_modify_self",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/core/ethics_core.py"
+                },
+                "reality_alignment.py": {
+                    "analyse": "Classe: PerceivedLatency | Classe: StyleDriftDetector | Classe: SafeModeTrigger | Classe: OutputSanitizer | Classe: SpeedHonestyFilter | Classe: RelationshipRealismEnforcer | Classe: BehaviorIntegrityScorer | Fonction: identity_hard_lock",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/core/reality_alignment.py"
+                },
+                "http_client.py": {
+                    "analyse": "Classe: OllamaClient",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/core/http_client.py"
+                },
+                "brain_loop.py": {
+                    "analyse": "Fonction: _syntax_valid | Fonction: run_rd_loop",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/core/brain_loop.py"
+                },
+                "tool_executor.py": {
+                    "analyse": "Classe: ToolDef | Fonction: build_tools_prompt | Classe: ToolCall | Fonction: _extract_balanced_json | Fonction: parse_tool_calls | Classe: ToolResult | Classe: ToolExecutor | Fonction: _system_log",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/core/tool_executor.py"
+                },
+                "hardware.py": {
+                    "analyse": "Classe: HardwareProfile | Fonction: detect_hardware | Fonction: print_hardware",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/core/hardware.py"
+                },
+                "requirements.txt": {
+                    "analyse": "Aperçu : httpx>=0.24.0 | rich>=13.0.0",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/core/requirements.txt"
+                },
+                "types.py": {
+                    "analyse": "Classe: ProcessingLayer | Classe: Intent | Classe: Confidence | Classe: MessageAnalysis | Classe: RouteDecision | Classe: ConfidenceStack | Classe: SocialSnapshot | Classe: MemoryStats | Classe: TokenEconomics | Classe: TimelineEvent | Classe: CognitiveTrace | Classe: Turn | Classe: ToolResult | Classe: MemoryType | Classe: MemoryEntry | Classe: ConversationMood | Classe: SocialIntent | Classe: SocialSignals | Classe: ResponsePlan | Classe: StrategyTurn | Classe: ConversationStrategy | Classe: IdentityState | Classe: ReflectionResult",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/core/types.py"
+                },
+                "core_editor.py": {
+                    "analyse": "Fonction: _ensure_backups_dir | Fonction: _resolve_path | Fonction: _is_hidden | Fonction: _backup_file | Fonction: list_py_files | Fonction: read_py | Fonction: write_py | Fonction: create_py | Fonction: get_project_root | Fonction: get_backups_dir",
+                    "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/core/core_editor.py"
+                }
+            },
+            "requirements.txt": {
+                "analyse": "Aperçu : <<<<<<< Current (Your changes) | # JARVIS v12 — Powered by Claude Sonnet 4.6",
+                "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/requirements.txt"
+            },
+            "jarvis.py": {
+                "analyse": "Fonction: load_memory | Fonction: get_current_time_context | Fonction: get_api_key | Fonction: create_client | Fonction: print_intro | Fonction: main",
+                "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/jarvis.py"
+            },
+            "jarvis_app.py": {
+                "analyse": "Fonction: load_memory | Fonction: get_current_time_context | Fonction: get_api_key | Fonction: create_client_and_chat | Classe: JarvisApp | Fonction: main",
+                "url": "https://github.com/Wallygatorkss/Jarvis/blob/main/jarvis_app.py"
+            }
+        }
+    }
+}
