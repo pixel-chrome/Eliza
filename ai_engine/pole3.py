@@ -14,8 +14,6 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from ai_engine.engine import call_ai
-
 MAX_RESULTS_V1 = 3
 TOP_FILES_LIMIT = 3
 MIN_RELEVANCE_SCORE = 0.08
@@ -380,6 +378,8 @@ def generate_answer(question: str, chunks: list[CodeChunk], repo_url: str) -> st
     )
 
     try:
+        from ai_engine.engine import call_ai_sync as call_ai
+
         return call_ai(enriched_question, files_payload)
     except Exception as exc:  # pragma: no cover - defensive fallback
         return f"Erreur pendant la generation de reponse: {exc}"

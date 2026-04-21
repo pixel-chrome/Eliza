@@ -2,142 +2,138 @@
     "repository_url": "https://github.com/Wallygatorkss/Portfolio",
     "arborescence": {
         "Portfolio-main": {
-            "index.html": {
-                "analyse": "Titre: Portfolio — Wally Koussa | H1: Wally Koussa",
-                "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/index.html"
-            },
-            "css": {
-                "animations.css": {
-                    "analyse": "Sélecteurs principaux : .card-content, .nav",
-                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/css/animations.css"
-                },
-                "sections.css": {
-                    "analyse": "Sélecteurs principaux : .section-title, .about-centered, .about-photo, .about-name, .about-role, .about-text, .about-description, .cv-btn, .skills-grid, .skill-card",
-                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/css/sections.css"
-                },
-                "navbar.css": {
-                    "analyse": "Sélecteurs principaux : .nav, .nav-photo, .nav-links, .nav-link, .burger, .nav-overlay",
-                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/css/navbar.css"
-                },
-                "responsive.css": {
-                    "analyse": "Sélecteurs principaux : .nav, .nav-photo, .nav-links, .nav-link, .burger, .skills-grid, .skill-icon, .skill-name, .projects-grid, .card-content",
-                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/css/responsive.css"
-                },
-                "variables.css": {
-                    "analyse": "<Fichier CSS>",
-                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/css/variables.css"
-                },
-                "controls.css": {
-                    "analyse": "Sélecteurs principaux : .arrow, .arrow-left, .arrow-right, .dots, .dot",
-                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/css/controls.css"
-                },
-                "base.css": {
-                    "analyse": "Sélecteurs principaux : .background-overlay",
-                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/css/base.css"
-                },
-                "cards.css": {
-                    "analyse": "Sélecteurs principaux : .stage, .cards-viewport, .cards-track, .card, .card-content",
-                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/css/cards.css"
-                }
-            },
             "img": {
-                "Wally Koussa-2.pdf": {
+                "PDP2.png": {
                     "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/Wally Koussa-2.pdf"
-                },
-                "background.jpg": {
-                    "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/background.jpg"
-                },
-                "PDP1.jpg": {
-                    "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/PDP1.jpg"
+                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/PDP2.png"
                 },
                 "skills": {
-                    "discord.png": {
+                    "atom.png": {
                         "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/discord.png"
-                    },
-                    "cyber-security.png": {
-                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/cyber-security.png"
-                    },
-                    "nodejs.png": {
-                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/nodejs.png"
-                    },
-                    "recycle.png": {
-                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/recycle.png"
-                    },
-                    "sql-server.png": {
-                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/sql-server.png"
-                    },
-                    "figma.png": {
-                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/figma.png"
-                    },
-                    "github-sign.png": {
-                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/github-sign.png"
-                    },
-                    "html.png": {
-                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/html.png"
-                    },
-                    "planning.png": {
-                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/planning.png"
-                    },
-                    "python.png": {
-                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/python.png"
+                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/atom.png"
                     },
                     "email.png": {
                         "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
                         "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/email.png"
                     },
-                    "css-3.png": {
+                    "social(1).png": {
                         "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/css-3.png"
+                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/social(1).png"
                     },
-                    "atom.png": {
+                    "discord.png": {
                         "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/atom.png"
+                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/discord.png"
                     },
                     "brain.png": {
                         "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
                         "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/brain.png"
                     },
-                    "linkedin.png": {
+                    "planning.png": {
                         "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/linkedin.png"
+                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/planning.png"
                     },
-                    "social(1).png": {
+                    "recycle.png": {
                         "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/social(1).png"
+                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/recycle.png"
                     },
                     "social.png": {
                         "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
                         "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/social.png"
                     },
+                    "figma.png": {
+                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
+                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/figma.png"
+                    },
+                    "linkedin.png": {
+                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
+                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/linkedin.png"
+                    },
+                    "nodejs.png": {
+                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
+                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/nodejs.png"
+                    },
+                    "typescript.png": {
+                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
+                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/typescript.png"
+                    },
+                    "css-3.png": {
+                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
+                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/css-3.png"
+                    },
                     "script-java.png": {
                         "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
                         "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/script-java.png"
+                    },
+                    "python.png": {
+                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
+                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/python.png"
+                    },
+                    "sql-server.png": {
+                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
+                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/sql-server.png"
+                    },
+                    "html.png": {
+                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
+                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/html.png"
+                    },
+                    "cyber-security.png": {
+                        "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
+                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/cyber-security.png"
                     },
                     "php-programming-language.png": {
                         "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
                         "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/php-programming-language.png"
                     },
-                    "typescript.png": {
+                    "github-sign.png": {
                         "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/typescript.png"
+                        "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/skills/github-sign.png"
                     }
                 },
-                "PDP2.png": {
+                "background.jpg": {
                     "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
-                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/PDP2.png"
+                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/background.jpg"
+                },
+                "Wally Koussa-2.pdf": {
+                    "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
+                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/Wally Koussa-2.pdf"
+                },
+                "PDP1.jpg": {
+                    "analyse": "<Fichier ignoré : binaire ou extension non pertinente>",
+                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/img/PDP1.jpg"
+                }
+            },
+            "css": {
+                "sections.css": {
+                    "analyse": "Sélecteurs principaux : .section-title, .about-centered, .about-photo, .about-name, .about-role, .about-text, .about-description, .cv-btn, .skills-grid, .skill-card",
+                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/css/sections.css"
+                },
+                "responsive.css": {
+                    "analyse": "Sélecteurs principaux : .nav, .nav-photo, .nav-links, .nav-link, .burger, .skills-grid, .skill-icon, .skill-name, .projects-grid, .card-content",
+                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/css/responsive.css"
+                },
+                "navbar.css": {
+                    "analyse": "Sélecteurs principaux : .nav, .nav-photo, .nav-links, .nav-link, .burger, .nav-overlay",
+                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/css/navbar.css"
+                },
+                "animations.css": {
+                    "analyse": "Sélecteurs principaux : .card-content, .nav",
+                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/css/animations.css"
+                },
+                "controls.css": {
+                    "analyse": "Sélecteurs principaux : .arrow, .arrow-left, .arrow-right, .dots, .dot",
+                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/css/controls.css"
+                },
+                "cards.css": {
+                    "analyse": "Sélecteurs principaux : .stage, .cards-viewport, .cards-track, .card, .card-content",
+                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/css/cards.css"
+                },
+                "variables.css": {
+                    "analyse": "<Fichier CSS>",
+                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/css/variables.css"
+                },
+                "base.css": {
+                    "analyse": "Sélecteurs principaux : .background-overlay",
+                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/css/base.css"
                 }
             },
             "js": {
@@ -145,27 +141,33 @@
                     "analyse": "Éléments clés : init",
                     "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/js/contact.js"
                 },
-                "navbar.js": {
-                    "analyse": "Éléments clés : init, toggle, close",
-                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/js/navbar.js"
-                },
                 "animations.js": {
                     "analyse": "Éléments clés : setVisible",
                     "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/js/animations.js"
-                },
-                "carousel.js": {
-                    "analyse": "Éléments clés : init, render, onIndexChange, updateDots, updateNav, updateArrows, onKey, onPointerDown, onPointerMove, onPointerUp, snapBack",
-                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/js/carousel.js"
                 },
                 "app.js": {
                     "analyse": "Aperçu : document.addEventListener('DOMContentLoaded', () => { | Carousel.init();",
                     "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/js/app.js"
                 },
+                "carousel.js": {
+                    "analyse": "Éléments clés : init, render, onIndexChange, updateDots, updateNav, updateArrows, onKey, onPointerDown, onPointerMove, onPointerUp, snapBack",
+                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/js/carousel.js"
+                },
                 "state.js": {
                     "analyse": "Aperçu : const AppState = (() => { | let currentIndex = 0;",
                     "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/js/state.js"
+                },
+                "navbar.js": {
+                    "analyse": "Éléments clés : init, toggle, close",
+                    "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/js/navbar.js"
                 }
+            },
+            "index.html": {
+                "analyse": "Titre: Portfolio — Wally Koussa | H1: Wally Koussa",
+                "url": "https://github.com/Wallygatorkss/Portfolio/blob/main/index.html"
             }
         }
-    }
+    },
+    "file_count": 39,
+    "json_path": "/home/wallygator/EPITECH/IA/B-AIA-210-MPL-2-1-eliza-1/backend/app/json/Portfolio.json"
 }
